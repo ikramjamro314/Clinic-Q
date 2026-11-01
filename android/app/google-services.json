@@ -1,0 +1,46 @@
+{
+  "project_info": {
+    "project_number": "478638595228",
+    "project_id": "clinicq-48be6",
+    "storage_bucket": "clinicq-48be6.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:478638595228:android:d2f9f7fbce789a9e5de159",
+        "android_client_info": {
+          "package_name": "com.example.clinic_q"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "478638595228-a4mcqofnsunp6d6rrbmrbcksor88u8b9.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDmfrsV3bF8BwZhFLBtL9qPg8Q6Uis-kog"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "478638595228-a4mcqofnsunp6d6rrbmrbcksor88u8b9.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "478638595228-u3ichirgq277tfi5rvpejq997b1ge6ts.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.clinicq"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

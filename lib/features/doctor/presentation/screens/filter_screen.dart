@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/theme/clinic_q_colors.dart';
 import '../../../../core/widgets/buttons/clinicq_button.dart';
-import '../viewmodels/filter_view_model.dart';
 import '../widgets/filter_specialty_row.dart';
 
 class FilterScreen extends ConsumerWidget {

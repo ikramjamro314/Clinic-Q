@@ -10,9 +10,7 @@ import '../../../../core/widgets/feedback/clinicq_error_widget.dart';
 import '../../../../core/widgets/feedback/skeleton_box.dart';
 import '../../../../core/widgets/buttons/bookmark_button.dart';
 import '../clinic_providers.dart';
-import '../viewmodels/select_doctor_view_model.dart';
 import '../widgets/clinic_doctor_card.dart';
-import '../../../profile/data/local/interest_local_data_source.dart';
 
 class ClinicViewScreen extends ConsumerWidget {
   final String clinicId;

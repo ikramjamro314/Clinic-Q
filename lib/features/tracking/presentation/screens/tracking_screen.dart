@@ -1,7 +1,7 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:clinic_q/push_service.dart';
 import '../../../../app/app_routes.dart';
 
 import '../../../../app/theme/clinic_q_colors.dart';
@@ -27,43 +27,48 @@ import '../widgets/queue_status_badge.dart';
 import '../widgets/upcoming_token_card.dart';
 
 /// Resolves the Doctor associated with a given Token ID
-final trackingDoctorProvider =
-    FutureProvider.autoDispose.family<DoctorEntity?, String>((
-      ref,
-      tokenId,
-    ) async {
-  try {
-    // 1. Check in-memory tokens
-    final inMemTokens = ref.read(appointmentViewModelProvider).tokens;
-    final inMemToken = inMemTokens.where((t) => t.id == tokenId).firstOrNull;
-    if (inMemToken != null && inMemToken.doctorId.isNotEmpty) {
-      return ref
-          .read(doctorRepositoryProvider)
-          .getDoctorById(inMemToken.doctorId);
-    }
+final trackingDoctorProvider = FutureProvider.autoDispose
+    .family<DoctorEntity?, String>((ref, tokenId) async {
+      try {
+        // 1. Check in-memory tokens
+        final inMemTokens = ref.read(appointmentViewModelProvider).tokens;
+        final inMemToken = inMemTokens
+            .where((t) => t.id == tokenId)
+            .firstOrNull;
+        if (inMemToken != null && inMemToken.doctorId.isNotEmpty) {
+          return ref
+              .read(doctorRepositoryProvider)
+              .getDoctorById(inMemToken.doctorId);
+        }
 
-    // 2. Check repository tokens
-    final tokens = await ref.read(appointmentRepositoryProvider).getTokens();
-    final token = tokens.where((t) => t.id == tokenId).firstOrNull;
-    if (token != null && token.doctorId.isNotEmpty) {
-      return ref.read(doctorRepositoryProvider).getDoctorById(token.doctorId);
-    }
+        // 2. Check repository tokens
+        final tokens = await ref
+            .read(appointmentRepositoryProvider)
+            .getTokens();
+        final token = tokens.where((t) => t.id == tokenId).firstOrNull;
+        if (token != null && token.doctorId.isNotEmpty) {
+          return ref
+              .read(doctorRepositoryProvider)
+              .getDoctorById(token.doctorId);
+        }
 
-    // 3. Fallback to cached tokens in SQLite
-    final cached = await ref
-        .read(tokensLocalDataSourceProvider)
-        .getCachedTokens();
-    final cachedToken = cached.where((t) => t.id == tokenId).firstOrNull;
-    if (cachedToken != null && cachedToken.doctorId.isNotEmpty) {
-      return ref
-          .read(doctorRepositoryProvider)
-          .getDoctorById(cachedToken.doctorId);
-    }
-  } catch (e) {
-    debugPrint('[Tracking] Failed to resolve doctor for tokenId=$tokenId: $e');
-  }
-  return null;
-});
+        // 3. Fallback to cached tokens in SQLite
+        final cached = await ref
+            .read(tokensLocalDataSourceProvider)
+            .getCachedTokens();
+        final cachedToken = cached.where((t) => t.id == tokenId).firstOrNull;
+        if (cachedToken != null && cachedToken.doctorId.isNotEmpty) {
+          return ref
+              .read(doctorRepositoryProvider)
+              .getDoctorById(cachedToken.doctorId);
+        }
+      } catch (e) {
+        debugPrint(
+          '[Tracking] Failed to resolve doctor for tokenId=$tokenId: $e',
+        );
+      }
+      return null;
+    });
 
 /// Checks if there is an active token for the current user (strictly latest active appointment)
 final activeTokenLookupProvider = FutureProvider.autoDispose<Token?>((
@@ -192,10 +197,7 @@ Widget _buildNoActiveTokenBody(BuildContext context) {
           const SizedBox(height: 8),
           const Text(
             'You do not have any active appointments at the moment.',
-            style: TextStyle(
-              color: ClinicQColors.textSecondary,
-              fontSize: 14,
-            ),
+            style: TextStyle(color: ClinicQColors.textSecondary, fontSize: 14),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 32),
@@ -210,12 +212,29 @@ Widget _buildNoActiveTokenBody(BuildContext context) {
   );
 }
 
-class TrackingScreen extends ConsumerWidget {
+class TrackingScreen extends ConsumerStatefulWidget {
   final String? tokenId;
 
   const TrackingScreen({super.key, this.tokenId});
 
-  void _handleNavigation(BuildContext context, int index, WidgetRef ref) {
+  @override
+  ConsumerState<TrackingScreen> createState() => _TrackingScreenState();
+}
+
+class _TrackingScreenState extends ConsumerState<TrackingScreen> {
+  @override
+  void initState() {
+    super.initState();
+    PushService.onQueueScreen = true;
+  }
+
+  @override
+  void dispose() {
+    PushService.onQueueScreen = false;
+    super.dispose();
+  }
+
+  void _handleNavigation(BuildContext context, int index) {
     if (index == 0) {
       context.go(AppRoutes.clinics);
     } else if (index == 1) {
@@ -230,9 +249,11 @@ class TrackingScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final hasSpecificToken =
-        tokenId != null && tokenId != 'none' && tokenId != 'active';
+        widget.tokenId != null &&
+        widget.tokenId != 'none' &&
+        widget.tokenId != 'active';
 
     return Scaffold(
       backgroundColor: ClinicQColors.appBackground,
@@ -249,16 +270,16 @@ class TrackingScreen extends ConsumerWidget {
         ),
       ),
       body: hasSpecificToken
-          ? _TrackingBody(tokenId: tokenId!)
-          : _buildActiveLookupBody(context, ref),
+          ? _TrackingBody(tokenId: widget.tokenId!)
+          : _buildActiveLookupBody(context),
       bottomNavigationBar: HomeBottomNavBar(
         currentIndex: 3,
-        onTap: (index) => _handleNavigation(context, index, ref),
+        onTap: (index) => _handleNavigation(context, index),
       ),
     );
   }
 
-  Widget _buildActiveLookupBody(BuildContext context, WidgetRef ref) {
+  Widget _buildActiveLookupBody(BuildContext context) {
     final activeTokenAsync = ref.watch(activeTokenLookupProvider);
 
     return activeTokenAsync.when(

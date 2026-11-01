@@ -82,8 +82,8 @@ class BookingAppBar extends StatelessWidget implements PreferredSizeWidget {
                 fontWeight: FontWeight.w600,
               ),
             )
-          else if (trailing != null)
-            trailing!,
+          else
+            ?trailing,
         ],
       ),
     );

@@ -27,8 +27,7 @@ class HomeActiveTokenBanner extends ConsumerWidget {
     final patientsAhead =
         snapshot?.patientsAheadCount ??
         (yourToken > currentToken ? yourToken - currentToken : 0);
-    final waitMinutes =
-        snapshot?.estimatedWaitMinutes ?? (patientsAhead * 10);
+    final waitMinutes = snapshot?.estimatedWaitMinutes ?? (patientsAhead * 10);
 
     return GestureDetector(
       onTap: onTap,
@@ -177,7 +176,7 @@ class HomeActiveTokenBanner extends ConsumerWidget {
                                 fontSize: 13,
                               ),
                             ),
-                            error: (_, __) => const Text(
+                            error: (_, _) => const Text(
                               'Doctor Appointment',
                               style: TextStyle(
                                 color: Colors.white,

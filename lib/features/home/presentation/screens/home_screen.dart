@@ -8,7 +8,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/clinic_q_colors.dart';
-import '../../../../core/widgets/feedback/clinicq_loader.dart';
 import '../../../../core/widgets/feedback/clinicq_error_widget.dart';
 import '../home_providers.dart';
 import '../widgets/home_app_bar.dart';
@@ -237,7 +236,8 @@ class HomeScreen extends ConsumerWidget {
                         const HomeEmptySectionCard(
                           icon: Icons.person_search_outlined,
                           title: 'No doctors added yet',
-                          subtitle: 'Featured doctors will appear here once available.',
+                          subtitle:
+                              'Featured doctors will appear here once available.',
                         ),
 
                       const SizedBox(height: 24),
@@ -261,7 +261,9 @@ class HomeScreen extends ConsumerWidget {
                             return HomeClinicCard(
                               clinic: clinic,
                               onTap: () {
-                                context.push('${AppRoutes.clinics}/${clinic.id}');
+                                context.push(
+                                  '${AppRoutes.clinics}/${clinic.id}',
+                                );
                               },
                             );
                           },
@@ -270,7 +272,8 @@ class HomeScreen extends ConsumerWidget {
                         const HomeEmptySectionCard(
                           icon: Icons.local_hospital_outlined,
                           title: 'No clinics added yet',
-                          subtitle: 'Verified clinics will appear here once registered.',
+                          subtitle:
+                              'Verified clinics will appear here once registered.',
                         ),
 
                       const SizedBox(height: 20),

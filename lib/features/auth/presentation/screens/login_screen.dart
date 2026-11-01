@@ -2,7 +2,6 @@ import 'package:clinic_q/features/auth/presentation/auth_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../app/app_routes.dart';
 import '../../../../core/error/auth_exceptions.dart';
 import 'package:clinic_q/features/profile/presentation/profile_providers.dart';

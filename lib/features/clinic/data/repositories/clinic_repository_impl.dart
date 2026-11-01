@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:drift/drift.dart' as d;
 
-import '../../../../core/error/app_exception.dart';
 import '../../../../core/error/exception_mapper.dart';
 import '../../../../core/local/app_database.dart';
 import '../../domain/entities/clinic_entity.dart';

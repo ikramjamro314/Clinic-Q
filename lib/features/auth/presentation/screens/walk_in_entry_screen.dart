@@ -6,7 +6,6 @@ import '../../../../app/app_routes.dart';
 import '../../../../app/theme/clinic_q_colors.dart';
 import '../../../../core/widgets/buttons/clinicq_button.dart';
 import '../../../../core/widgets/inputs/clinicq_text_field.dart';
-import '../../../../core/widgets/layout/clinicq_gradient_background.dart';
 
 class WalkInEntryScreen extends StatefulWidget {
   const WalkInEntryScreen({super.key});

@@ -92,20 +92,26 @@ class TrackingRepositoryImpl implements TrackingRepository {
               .build(),
         );
 
-        final onDataReceived = (data) async {
+        Future<Null> onDataReceived(data) async {
           debugPrint('[TrackingWS] Received real-time update event: $data');
           try {
             if (data is Map<String, dynamic>) {
               // Extract currentTokenNumber from the WebSocket event payload
-              final rawCurrentToken = data['currentTokenNumber'] ?? data['currentlyServing'] ?? data['currentToken'];
-              
+              final rawCurrentToken =
+                  data['currentTokenNumber'] ??
+                  data['currentlyServing'] ??
+                  data['currentToken'];
+
               if (rawCurrentToken != null && currentSnapshot != null) {
-                final newCurrentToken = int.tryParse(rawCurrentToken.toString()) ?? 0;
-                
+                final newCurrentToken =
+                    int.tryParse(rawCurrentToken.toString()) ?? 0;
+
                 // Recalculate patient ahead and ETA on the fly
-                int newPatientsAhead = currentSnapshot!.yourTokenNumber - newCurrentToken;
+                int newPatientsAhead =
+                    currentSnapshot!.yourTokenNumber - newCurrentToken;
                 if (newPatientsAhead < 0) newPatientsAhead = 0;
-                int newEstWait = newPatientsAhead * 10; // 10 minutes per patient ahead
+                int newEstWait =
+                    newPatientsAhead * 10; // 10 minutes per patient ahead
 
                 currentSnapshot = currentSnapshot!.copyWith(
                   currentTokenNumber: newCurrentToken,
@@ -139,25 +145,31 @@ class TrackingRepositoryImpl implements TrackingRepository {
               controller.addError(e);
             }
           }
-        };
+        }
 
         socket!.onConnect((_) async {
           debugPrint('[TrackingWS] Connected to WebSocket server');
           socket!.emit('join:token', tokenId);
-          
+
           // Resolve doctorId in the background so it doesn't block initial connection & emit
-          _localDataSource.getDoctorIdByTokenId(tokenId).then((cachedDoctorId) async {
-            String? docId = cachedDoctorId;
-            if (docId == null) {
-              docId = await _apiService.getDoctorIdForToken(tokenId);
-            }
-            if (docId != null && docId.isNotEmpty && socket != null && socket!.connected) {
-              debugPrint('[TrackingWS] Joining doctor room: $docId');
-              socket!.emit('join:doctor', docId);
-            }
-          }).catchError((e) {
-            debugPrint('[TrackingWS] Background doctorId resolve failed: $e');
-          });
+          _localDataSource
+              .getDoctorIdByTokenId(tokenId)
+              .then((cachedDoctorId) async {
+                String? docId = cachedDoctorId;
+                docId ??= await _apiService.getDoctorIdForToken(tokenId);
+                if (docId != null &&
+                    docId.isNotEmpty &&
+                    socket != null &&
+                    socket!.connected) {
+                  debugPrint('[TrackingWS] Joining doctor room: $docId');
+                  socket!.emit('join:doctor', docId);
+                }
+              })
+              .catchError((e) {
+                debugPrint(
+                  '[TrackingWS] Background doctorId resolve failed: $e',
+                );
+              });
 
           await onDataReceived('initial');
         });
@@ -281,7 +293,7 @@ class TrackingRepositoryImpl implements TrackingRepository {
           socket!.emit('join:clinic', clinicId);
         });
 
-        final onDataReceived = (data) async {
+        Future<void> onDataReceived(data) async {
           debugPrint('[DoctorQueueWS] Received real-time update event: $data');
           try {
             final preview = await _appointmentRepo.getQueuePreview(
@@ -294,7 +306,7 @@ class TrackingRepositoryImpl implements TrackingRepository {
           } catch (e) {
             debugPrint('[DoctorQueueWS] Error fetching live queue preview: $e');
           }
-        };
+        }
 
         // Trigger initial fetch when connected
         await onDataReceived('initial');

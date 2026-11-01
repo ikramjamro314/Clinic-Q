@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 import 'package:drift/drift.dart' as d;
-import '../../../../core/error/app_exception.dart';
 import '../../../../core/error/exception_mapper.dart';
 import '../../../../core/local/app_database.dart';
 import '../../../doctor/domain/repositories/doctor_repository.dart';
@@ -94,15 +93,11 @@ class AppointmentRepositoryImpl implements AppointmentRepository {
         return t;
       }).toList();
 
-      final companions = mergedTokens
-          .map((t) => _toDriftCompanion(t))
-          .toList();
+      final companions = mergedTokens.map((t) => _toDriftCompanion(t)).toList();
       await _localDataSource.upsertTokens(companions);
 
       List<Token> filteredTokens = (userId != null && userId.isNotEmpty)
-          ? mergedTokens
-              .where((t) => t.userId == userId)
-              .toList()
+          ? mergedTokens.where((t) => t.userId == userId).toList()
           : mergedTokens;
 
       debugPrint(
@@ -158,7 +153,9 @@ class AppointmentRepositoryImpl implements AppointmentRepository {
       await _apiService.cancelToken(id);
       debugPrint('[Appointment] Token cancelled on server successfully');
     } catch (e) {
-      debugPrint('[Appointment] API cancel failed — proceeding with local cache cancel: $e');
+      debugPrint(
+        '[Appointment] API cancel failed — proceeding with local cache cancel: $e',
+      );
     } finally {
       try {
         final cachedRows = await _localDataSource.getCachedTokens();
@@ -166,11 +163,15 @@ class AppointmentRepositoryImpl implements AppointmentRepository {
         if (targetIndex != -1) {
           final target = cachedRows[targetIndex];
           await _localDataSource.upsertTokens([
-            _toDriftCompanion(_fromDriftData(target).copyWith(status: 'cancelled')),
+            _toDriftCompanion(
+              _fromDriftData(target).copyWith(status: 'cancelled'),
+            ),
           ]);
         }
       } catch (cacheError) {
-        debugPrint('[Appointment] Local cache cancel update failed: $cacheError');
+        debugPrint(
+          '[Appointment] Local cache cancel update failed: $cacheError',
+        );
       }
     }
   }

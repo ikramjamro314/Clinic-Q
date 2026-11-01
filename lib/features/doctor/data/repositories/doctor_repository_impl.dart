@@ -4,7 +4,6 @@ import 'package:clinic_q/features/doctor/domain/entities/available_date_entity.d
 import 'package:clinic_q/features/doctor/domain/entities/specialty_entity.dart';
 import 'package:clinic_q/features/clinic/data/local/clinic_local_data_source.dart';
 
-import '../../../../core/error/app_exception.dart';
 import '../../../../core/error/exception_mapper.dart';
 import '../../../../core/local/app_database.dart';
 import '../../domain/entities/doctor_entity.dart';
@@ -30,9 +29,7 @@ class DoctorRepositoryImpl implements DoctorRepository {
     try {
       final cachedClinics = await _clinicLocalDataSource.getCachedClinics();
       if (cachedClinics.isEmpty) return doctors;
-      final clinicMap = {
-        for (final c in cachedClinics) c.id: c.name,
-      };
+      final clinicMap = {for (final c in cachedClinics) c.id: c.name};
 
       return doctors.map((doc) {
         if ((doc.clinicName.isEmpty ||

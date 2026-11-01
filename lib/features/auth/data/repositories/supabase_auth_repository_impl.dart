@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' as d;
+import 'package:clinic_q/push_service.dart';
 
 import '../../../../core/error/auth_exceptions.dart';
 import '../../../../core/network/api_response.dart';
@@ -164,6 +165,12 @@ class SupabaseAuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<void> signOut() async {
+    try {
+      await PushService.unregisterToken();
+    } catch (e) {
+      debugPrint('[Auth] PushService.unregisterToken error (non-fatal): $e');
+    }
+
     try {
       await _service.signOut();
     } catch (e) {

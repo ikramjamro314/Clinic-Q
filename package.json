@@ -1,0 +1,25 @@
+{
+  "name": "clinic_q",
+  "version": "1.0.0",
+  "description": "A new Flutter project.",
+  "main": "index.js",
+  "directories": {
+    "lib": "lib"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ikramjamro314/Clinic-Q.git"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/ikramjamro314/Clinic-Q/issues"
+  },
+  "homepage": "https://github.com/ikramjamro314/Clinic-Q#readme",
+  "dependencies": {
+    "google-auth-library": "^11.3.1"
+  }
+}

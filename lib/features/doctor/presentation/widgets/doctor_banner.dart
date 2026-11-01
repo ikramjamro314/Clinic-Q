@@ -47,8 +47,12 @@ class DoctorBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final docName = doctor?.name.isNotEmpty == true ? doctor!.name : 'Next Available Doctor';
-    final docSpecialty = doctor?.specialty.isNotEmpty == true ? doctor!.specialty : 'General Physician';
+    final docName = doctor?.name.isNotEmpty == true
+        ? doctor!.name
+        : 'Next Available Doctor';
+    final docSpecialty = doctor?.specialty.isNotEmpty == true
+        ? doctor!.specialty
+        : 'General Physician';
     final formattedDate = _formatDate(appointmentDate);
     final formattedTime = _formatTime(doctor);
 
@@ -144,13 +148,16 @@ class DoctorBanner extends StatelessWidget {
                               color: ClinicQColors.secondaryBackground,
                             ),
                             child: ClipOval(
-                              child: (doctor?.photoUrl != null &&
+                              child:
+                                  (doctor?.photoUrl != null &&
                                       doctor!.photoUrl!.isNotEmpty &&
-                                      !doctor!.photoUrl!.contains('example.com'))
+                                      !doctor!.photoUrl!.contains(
+                                        'example.com',
+                                      ))
                                   ? Image.network(
                                       doctor!.photoUrl!,
                                       fit: BoxFit.cover,
-                                      errorBuilder: (_, __, ___) => const Icon(
+                                      errorBuilder: (_, _, _) => const Icon(
                                         Icons.person,
                                         color: ClinicQColors.primaryTeal,
                                       ),

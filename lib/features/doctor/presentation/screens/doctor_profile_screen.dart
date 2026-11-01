@@ -9,7 +9,6 @@ import '../../../../core/widgets/feedback/clinicq_error_widget.dart';
 import '../../../ratings/presentation/widgets/review_card.dart';
 import '../../domain/entities/doctor_entity.dart';
 import '../doctor_providers.dart';
-import '../viewmodels/doctor_profile_view_model.dart';
 import '../widgets/doctor_hero_card.dart';
 import '../widgets/doctor_metrics_grid.dart';
 import '../widgets/doctor_schedule_card.dart';

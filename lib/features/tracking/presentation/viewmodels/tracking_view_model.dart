@@ -2,12 +2,9 @@ import 'dart:async';
 import 'package:clinic_q/features/tracking/domain/entities/token.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../domain/repositories/tracking_repository.dart';
 import '../providers.dart';
-import 'tracking_state.dart';
 import '../../../ratings/presentation/ratings_providers.dart';
 import '../../../auth/presentation/auth_providers.dart';
-import '../../../doctor/presentation/doctor_providers.dart';
 
 class TrackingNotifier extends Notifier<TrackingState> {
   TrackingNotifier(this.tokenId);

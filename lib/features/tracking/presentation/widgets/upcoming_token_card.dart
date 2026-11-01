@@ -137,7 +137,7 @@ class UpcomingTokenCard extends StatelessWidget {
                         width: 44,
                         height: 44,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) =>
+                        errorBuilder: (_, _, _) =>
                             _buildInitialsText(doctorName),
                       )
                     : _buildInitialsText(doctorName),

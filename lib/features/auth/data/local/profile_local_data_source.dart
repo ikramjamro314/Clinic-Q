@@ -1,5 +1,4 @@
 import 'package:clinic_q/core/local/app_database.dart';
-import 'package:drift/drift.dart';
 
 class ProfileLocalDataSource {
   final AppDatabase _db;

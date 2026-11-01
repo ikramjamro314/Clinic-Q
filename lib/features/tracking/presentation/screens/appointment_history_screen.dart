@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../app/app_routes.dart';
 import '../../../../app/theme/clinic_q_colors.dart';
 import '../../../../core/utils/time_utils.dart';
 import '../../../../core/widgets/feedback/clinicq_error_widget.dart';
@@ -62,12 +61,13 @@ class _AppointmentHistoryScreenState
   Widget build(BuildContext context) {
     final appointmentState = ref.watch(appointmentViewModelProvider);
     final currentUser = ref.watch(authRepositoryProvider).getCurrentUser();
-    final userTokens = (currentUser != null
-        ? appointmentState.tokens
-            .where((t) => t.userId == currentUser.id)
-            .toList()
-        : appointmentState.tokens)
-      ..sort((a, b) => (b.createdAt ?? '').compareTo(a.createdAt ?? ''));
+    final userTokens =
+        (currentUser != null
+              ? appointmentState.tokens
+                    .where((t) => t.userId == currentUser.id)
+                    .toList()
+              : appointmentState.tokens)
+          ..sort((a, b) => (b.createdAt ?? '').compareTo(a.createdAt ?? ''));
 
     return Scaffold(
       backgroundColor: ClinicQColors.appBackground,

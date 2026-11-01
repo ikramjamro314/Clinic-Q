@@ -1,7 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../domain/repositories/appointment_repository.dart';
 import '../providers.dart';
-import 'appointment_state.dart';
 
 class AppointmentNotifier extends Notifier<AppointmentState> {
   @override
@@ -16,11 +14,9 @@ class AppointmentNotifier extends Notifier<AppointmentState> {
   }) async {
     state = state.copyWith(isLoading: true, errorMessage: null);
     try {
-      final tokens = await ref.read(appointmentRepositoryProvider).getTokens(
-            doctorId: doctorId,
-            clinicId: clinicId,
-            userId: userId,
-          );
+      final tokens = await ref
+          .read(appointmentRepositoryProvider)
+          .getTokens(doctorId: doctorId, clinicId: clinicId, userId: userId);
       final isFromCache = tokens.any((t) => t.isFromCache);
       state = state.copyWith(
         tokens: tokens,
@@ -28,10 +24,7 @@ class AppointmentNotifier extends Notifier<AppointmentState> {
         isFromCache: isFromCache,
       );
     } catch (e) {
-      state = state.copyWith(
-        isLoading: false,
-        errorMessage: e.toString(),
-      );
+      state = state.copyWith(isLoading: false, errorMessage: e.toString());
     }
   }
 
@@ -45,7 +38,9 @@ class AppointmentNotifier extends Notifier<AppointmentState> {
   }) async {
     state = state.copyWith(isLoading: true, errorMessage: null);
     try {
-      final token = await ref.read(appointmentRepositoryProvider).createToken(
+      final token = await ref
+          .read(appointmentRepositoryProvider)
+          .createToken(
             doctorId: doctorId,
             clinicId: clinicId,
             userId: userId,
@@ -59,10 +54,7 @@ class AppointmentNotifier extends Notifier<AppointmentState> {
       );
       return true;
     } catch (e) {
-      state = state.copyWith(
-        isLoading: false,
-        errorMessage: e.toString(),
-      );
+      state = state.copyWith(isLoading: false, errorMessage: e.toString());
       return false;
     }
   }
@@ -92,10 +84,7 @@ class AppointmentNotifier extends Notifier<AppointmentState> {
       state = state.copyWith(isLoading: false);
       return true;
     } catch (e) {
-      state = state.copyWith(
-        isLoading: false,
-        errorMessage: e.toString(),
-      );
+      state = state.copyWith(isLoading: false, errorMessage: e.toString());
       return false;
     }
   }
@@ -104,20 +93,14 @@ class AppointmentNotifier extends Notifier<AppointmentState> {
     state = state.copyWith(isLoading: true, errorMessage: null);
     try {
       await ref.read(appointmentRepositoryProvider).deleteToken(id);
-      
+
       // Update local state by removing the deleted token
       final updatedTokens = state.tokens.where((t) => t.id != id).toList();
-      
-      state = state.copyWith(
-        tokens: updatedTokens,
-        isLoading: false,
-      );
+
+      state = state.copyWith(tokens: updatedTokens, isLoading: false);
       return true;
     } catch (e) {
-      state = state.copyWith(
-        isLoading: false,
-        errorMessage: e.toString(),
-      );
+      state = state.copyWith(isLoading: false, errorMessage: e.toString());
       return false;
     }
   }

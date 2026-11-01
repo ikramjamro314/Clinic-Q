@@ -1,5 +1,3 @@
-import 'package:flutter/material.dart';
-
 import '../domain/entities/review_entity.dart';
 
 class MockRatingsService {
@@ -16,7 +14,8 @@ class MockRatingsService {
         reviewerPhotoUrl: 'https://i.pravatar.cc/150?u=j',
         rating: 4.5,
         timeAgo: '1 day ago',
-        text: 'Many thanks to Dr. Hashimoto! He is professional, competent doctor. The doctor has strengths in examining and treating Parkinson\'s and neurological diseases related to movement disorders such as mouth distortion, eyelid twitching, listing, hemiplegia...',
+        text:
+            'Many thanks to Dr. Hashimoto! He is professional, competent doctor. The doctor has strengths in examining and treating Parkinson\'s and neurological diseases related to movement disorders such as mouth distortion, eyelid twitching, listing, hemiplegia...',
       ),
       const ReviewEntity(
         id: 'r2',
@@ -32,7 +31,8 @@ class MockRatingsService {
         reviewerPhotoUrl: 'https://i.pravatar.cc/150?u=k',
         rating: 4.5,
         timeAgo: '5 day ago',
-        text: 'Dr. Hashimoto is a good doctor, I suffer from chronic headaches, and after being treated by him I feel much better, thank you very much!',
+        text:
+            'Dr. Hashimoto is a good doctor, I suffer from chronic headaches, and after being treated by him I feel much better, thank you very much!',
       ),
     ];
   }

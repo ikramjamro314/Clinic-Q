@@ -16,7 +16,7 @@ class ClinicNotifier extends Notifier<ClinicState> {
 
     try {
       final repository = ref.read(clinicRepositoryProvider);
-      
+
       final all = await repository.getAllClinics(
         city: state.city,
         specialty: state.specialty,
@@ -29,7 +29,9 @@ class ClinicNotifier extends Notifier<ClinicState> {
         isLoading: false,
         clinics: all,
         isFromCache: hasCache,
-        errorMessage: hasCache ? all.firstWhere((e) => e.isFromCache).cacheError : null,
+        errorMessage: hasCache
+            ? all.firstWhere((e) => e.isFromCache).cacheError
+            : null,
       );
     } catch (e) {
       final appEx = mapErrorToException(e);
@@ -47,7 +49,7 @@ class ClinicNotifier extends Notifier<ClinicState> {
 
     try {
       final repository = ref.read(clinicRepositoryProvider);
-      
+
       final all = await repository.getAllClinics(
         city: state.city,
         specialty: state.specialty,
@@ -59,7 +61,9 @@ class ClinicNotifier extends Notifier<ClinicState> {
         isLoading: false,
         clinics: all,
         isFromCache: hasCache,
-        errorMessage: hasCache ? all.firstWhere((e) => e.isFromCache).cacheError : null,
+        errorMessage: hasCache
+            ? all.firstWhere((e) => e.isFromCache).cacheError
+            : null,
       );
     } catch (e) {
       final appEx = mapErrorToException(e);
@@ -72,18 +76,16 @@ class ClinicNotifier extends Notifier<ClinicState> {
   }
 
   void resetSearch() {
-    if (state.searchQuery != null && state.searchQuery!.isNotEmpty) {
+    if (state.searchQuery.isNotEmpty) {
       searchClinics('');
     }
   }
 
   /// Sets city and/or specialty filters and triggers a clinic refresh.
   Future<void> filterClinics({String? city, String? specialty}) async {
-    state = state.copyWith(
-      city: city,
-      specialty: specialty,
-      isLoading: true,
-    ).clearError();
+    state = state
+        .copyWith(city: city, specialty: specialty, isLoading: true)
+        .clearError();
 
     try {
       final repository = ref.read(clinicRepositoryProvider);
@@ -98,7 +100,9 @@ class ClinicNotifier extends Notifier<ClinicState> {
         isLoading: false,
         clinics: all,
         isFromCache: hasCache,
-        errorMessage: hasCache ? all.firstWhere((e) => e.isFromCache).cacheError : null,
+        errorMessage: hasCache
+            ? all.firstWhere((e) => e.isFromCache).cacheError
+            : null,
       );
     } catch (e) {
       final appEx = mapErrorToException(e);

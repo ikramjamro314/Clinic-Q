@@ -1,3 +1,6 @@
+import 'package:clinic_q/push_service.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,9 +10,18 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'theme/clinic_q_theme.dart';
 import '../core/utils/app_initializer.dart';
 import 'app_router.dart';
+import '../firebase_options.dart';
+
+@pragma('vm:entry-point')
+Future<void> _bgHandler(RemoteMessage m) async {
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  // OS shows the notification automatically; nothing else needed
+}
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  FirebaseMessaging.onBackgroundMessage(_bgHandler);
 
   try {
     await dotenv.load(fileName: ".env");
@@ -24,6 +36,7 @@ void main() async {
   debugPrint('>>> SUPABASE KEY LOADED: ${supabaseKey.substring(0, 8)}...');
 
   await Supabase.initialize(url: supabaseUrl, publishableKey: supabaseKey);
+  await PushService.init();
 
   await GoogleSignIn.instance.initialize(
     clientId: dotenv.env['GOOGLE_IOS_CLIENT_ID'],
