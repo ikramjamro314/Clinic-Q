@@ -72,6 +72,20 @@ class Token {
 
   bool get isActiveStatus => !isClosedStatus;
 
+  /// Patients can only cancel tokens in 'waiting' or 'pending'/'booked' status.
+  /// Cannot cancel once in progress or serving.
+  bool get isCancellable {
+    if (isClosedStatus) return false;
+    final s = normalizedStatus;
+    if (s == 'in_progress' ||
+        s == 'in-progress' ||
+        s == 'serving' ||
+        s == 'active') {
+      return false;
+    }
+    return s == 'waiting' || s == 'pending' || s == 'booked' || s.isEmpty;
+  }
+
   Token copyWith({
     String? id,
     String? doctorId,

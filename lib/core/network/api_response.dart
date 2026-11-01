@@ -22,6 +22,46 @@ class ApiResponse {
           throw const QueueClosedException();
         }
 
+        if (errorCode == 'PATIENT_DOCTOR_LIMIT_REACHED') {
+          throw ServerException(
+            errorMessage.isNotEmpty && errorMessage != 'API operation failed.'
+                ? errorMessage
+                : 'You already have an active or upcoming appointment with this doctor.',
+          );
+        }
+
+        if (errorCode == 'PATIENT_TOTAL_LIMIT_REACHED') {
+          throw ServerException(
+            errorMessage.isNotEmpty && errorMessage != 'API operation failed.'
+                ? errorMessage
+                : 'You have reached the maximum allowed upcoming appointments (3). Please complete or cancel an existing appointment first.',
+          );
+        }
+
+        if (errorCode == 'RATE_LIMIT_EXCEEDED') {
+          throw ServerException(
+            errorMessage.isNotEmpty && errorMessage != 'API operation failed.'
+                ? errorMessage
+                : 'Too many booking attempts. Please slow down and try again in a minute.',
+          );
+        }
+
+        if (errorCode == 'DATE_OUT_OF_RANGE') {
+          throw ServerException(
+            errorMessage.isNotEmpty && errorMessage != 'API operation failed.'
+                ? errorMessage
+                : "Cannot book appointments in the past or beyond the clinic's allowed window.",
+          );
+        }
+
+        if (errorCode == 'SHIFT_LIMIT_REACHED') {
+          throw ServerException(
+            errorMessage.isNotEmpty && errorMessage != 'API operation failed.'
+                ? errorMessage
+                : "The doctor's schedule for this date is full.",
+          );
+        }
+
         throw NetworkException(errorMessage);
       }
     }

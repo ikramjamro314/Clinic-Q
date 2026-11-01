@@ -9,6 +9,7 @@ import 'package:clinic_q/features/doctor/domain/entities/doctor_entity.dart';
 import 'package:clinic_q/features/tracking/presentation/screens/appointment_history_screen.dart';
 import 'package:clinic_q/features/tracking/presentation/screens/tracking_completed_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:clinic_q/push_service.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -44,6 +45,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   final initialLocation = ref.watch(initialLocationProvider);
 
   return GoRouter(
+    navigatorKey: navigatorKey,
     initialLocation: initialLocation,
     redirect: (context, state) {
       debugPrint(
@@ -64,7 +66,9 @@ final routerProvider = Provider<GoRouter>((ref) {
           state.matchedLocation == AppRoutes.walkInEntry;
 
       if (!isAuthenticated) {
-        if (!isAuthRoute && !state.matchedLocation.startsWith('/tracking')) {
+        if (!isAuthRoute &&
+            !state.matchedLocation.startsWith('/tracking') &&
+            state.matchedLocation != AppRoutes.queue) {
           return AppRoutes.splash;
         }
         return null;
@@ -290,6 +294,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             transitionType: AppTransitionType.fade,
           );
         },
+      ),
+      GoRoute(
+        path: AppRoutes.queue,
+        redirect: (context, state) => '/tracking/active',
       ),
       GoRoute(
         path: AppRoutes.trackingCompleted,

@@ -19,6 +19,14 @@ class TimeUtils {
 
     final trimmed = timeStr.trim();
 
+    // If it is an ISO string (e.g. "2026-11-05T04:00:00.000Z"), parse as UTC and convert to local time first
+    if (trimmed.contains('T') || trimmed.endsWith('Z')) {
+      try {
+        final dt = DateTime.parse(trimmed).toLocal();
+        return formatDateTimeTo12Hour(dt, padZero: padZero);
+      } catch (_) {}
+    }
+
     // If it already ends with AM/PM (case-insensitive), normalize and return
     final amPmRegex = RegExp(r'^(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM|am|pm)$');
     final amPmMatch = amPmRegex.firstMatch(trimmed);
@@ -108,5 +116,99 @@ class TimeUtils {
   static String formatStartsAt(String? timeStr) {
     final formatted = formatTo12Hour(timeStr ?? '09:00');
     return 'Starts at $formatted';
+  }
+
+  /// Parses a time string (12-hour "9:00 AM" / "5:00 PM" or 24-hour "09:00" / "17:00")
+  /// into minutes from midnight (0 to 1439). Returns null if unparseable.
+  static int? parseTimeToMinutes(String? timeStr) {
+    if (timeStr == null || timeStr.trim().isEmpty) return null;
+    final trimmed = timeStr.trim();
+
+    // If it is an ISO string (e.g. "2026-11-05T04:00:00.000Z"), parse as UTC and convert to local time first
+    if (trimmed.contains('T') || trimmed.endsWith('Z')) {
+      try {
+        final dt = DateTime.parse(trimmed).toLocal();
+        return dt.hour * 60 + dt.minute;
+      } catch (_) {}
+    }
+
+    // Check for 12-hour AM/PM format (e.g., "9:00 AM", "05:30 PM", "12:00 PM")
+    final amPmRegex = RegExp(r'^(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM|am|pm)$');
+    final amPmMatch = amPmRegex.firstMatch(trimmed);
+    if (amPmMatch != null) {
+      var hour = int.tryParse(amPmMatch.group(1)!) ?? 0;
+      final minute = int.tryParse(amPmMatch.group(2)!) ?? 0;
+      final period = amPmMatch.group(3)!.toUpperCase();
+
+      if (period == 'AM') {
+        if (hour == 12) hour = 0;
+      } else {
+        if (hour != 12) hour += 12;
+      }
+      return hour * 60 + minute;
+    }
+
+    // Check for 24-hour format "HH:mm" or "HH:mm:ss"
+    final time24Regex = RegExp(r'^(\d{1,2}):(\d{2})(?::(\d{2}))?');
+    final match = time24Regex.firstMatch(trimmed);
+    if (match != null) {
+      final hour = int.tryParse(match.group(1)!) ?? 0;
+      final minute = int.tryParse(match.group(2)!) ?? 0;
+      return hour * 60 + minute;
+    }
+
+    // Fallback try DateTime
+    try {
+      final dt = DateTime.parse(trimmed).toLocal();
+      return dt.hour * 60 + dt.minute;
+    } catch (_) {}
+
+    return null;
+  }
+
+  /// Checks whether a shift is currently active, accurately supporting both
+  /// standard daytime shifts and overnight shifts crossing midnight (e.g. 22:00 to 02:00).
+  static bool isShiftCurrentlyActive(
+    String? startTime,
+    String? endTime, [
+    DateTime? now,
+  ]) {
+    final startMinutes = parseTimeToMinutes(startTime);
+    final endMinutes = parseTimeToMinutes(endTime);
+    if (startMinutes == null || endMinutes == null) return true;
+
+    final current = now ?? DateTime.now();
+    final currentMinutes = current.hour * 60 + current.minute;
+
+    if (startMinutes <= endMinutes) {
+      // Normal daytime shift (e.g. 09:00 to 17:00)
+      return currentMinutes >= startMinutes && currentMinutes <= endMinutes;
+    } else {
+      // Overnight shift crossing midnight (e.g. 22:00 to 02:00)
+      return currentMinutes >= startMinutes || currentMinutes <= endMinutes;
+    }
+  }
+
+  /// Parses an estimated time string (UTC ISO, e.g. "2026-11-05T04:00:00.000Z")
+  /// to the device's local [DateTime].
+  static DateTime? parseEstimatedTimeToLocal(String? estimatedTime) {
+    if (estimatedTime == null || estimatedTime.trim().isEmpty) return null;
+    try {
+      final slotUtc = DateTime.parse(estimatedTime.trim());
+      return slotUtc.toLocal();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Formats an estimated time string (UTC ISO e.g. "2026-11-05T04:00:00.000Z")
+  /// converted to accurate local time (e.g. "9:00 AM").
+  static String formatEstimatedTime(String? estimatedTime, {bool padZero = false}) {
+    if (estimatedTime == null || estimatedTime.trim().isEmpty) return '--';
+    final localDt = parseEstimatedTimeToLocal(estimatedTime);
+    if (localDt != null) {
+      return formatDateTimeTo12Hour(localDt, padZero: padZero);
+    }
+    return formatTo12Hour(estimatedTime, padZero: padZero);
   }
 }

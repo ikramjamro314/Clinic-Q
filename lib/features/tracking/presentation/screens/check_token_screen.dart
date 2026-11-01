@@ -156,7 +156,9 @@ class _CheckTokenScreenState extends ConsumerState<CheckTokenScreen> {
 
       if (errMsg.contains("shift has ended") ||
           errMsg.contains("QUEUE_CLOSED") ||
-          errMsg.contains("closed")) {
+          errMsg.contains("closed") ||
+          errMsg.contains("SHIFT_LIMIT_REACHED") ||
+          errMsg.contains("schedule for this date is full")) {
         _showQueueClosedDialog(context, widget.params.doctor);
       } else {
         ScaffoldMessenger.of(context).showSnackBar(

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/error/exception_mapper.dart';
 import '../providers.dart';
 
 class AppointmentNotifier extends Notifier<AppointmentState> {
@@ -24,7 +25,7 @@ class AppointmentNotifier extends Notifier<AppointmentState> {
         isFromCache: isFromCache,
       );
     } catch (e) {
-      state = state.copyWith(isLoading: false, errorMessage: e.toString());
+      state = state.copyWith(isLoading: false, errorMessage: mapErrorToException(e).message);
     }
   }
 
@@ -54,7 +55,7 @@ class AppointmentNotifier extends Notifier<AppointmentState> {
       );
       return true;
     } catch (e) {
-      state = state.copyWith(isLoading: false, errorMessage: e.toString());
+      state = state.copyWith(isLoading: false, errorMessage: mapErrorToException(e).message);
       return false;
     }
   }
@@ -84,7 +85,7 @@ class AppointmentNotifier extends Notifier<AppointmentState> {
       state = state.copyWith(isLoading: false);
       return true;
     } catch (e) {
-      state = state.copyWith(isLoading: false, errorMessage: e.toString());
+      state = state.copyWith(isLoading: false, errorMessage: mapErrorToException(e).message);
       return false;
     }
   }
@@ -100,7 +101,7 @@ class AppointmentNotifier extends Notifier<AppointmentState> {
       state = state.copyWith(tokens: updatedTokens, isLoading: false);
       return true;
     } catch (e) {
-      state = state.copyWith(isLoading: false, errorMessage: e.toString());
+      state = state.copyWith(isLoading: false, errorMessage: mapErrorToException(e).message);
       return false;
     }
   }

@@ -88,6 +88,13 @@ class TokenModel extends Token {
 
     String? parsedEstimatedTime = json['estimatedTime'] as String? ??
         json['estimated_time'] as String?;
+    if (parsedEstimatedTime != null &&
+        (parsedEstimatedTime.contains('T') || parsedEstimatedTime.endsWith('Z'))) {
+      try {
+        final slotUtc = DateTime.parse(parsedEstimatedTime);
+        parsedEstimatedTime = slotUtc.toLocal().toIso8601String();
+      } catch (_) {}
+    }
 
     int? parsedEstimatedWaitMinutes = json['estimatedWaitMinutes'] as int? ??
         json['estimated_wait_minutes'] as int? ??

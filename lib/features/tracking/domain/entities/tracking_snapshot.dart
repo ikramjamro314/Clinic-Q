@@ -16,6 +16,7 @@ class TrackingSnapshot {
   final String? queueStatus;
   final String? activeTokenId;
   final String? appointmentDate;
+  final String? currentTokenPatientName;
 
   // Direct boolean flags from the /queue/live API response
   final bool isQueueActive;
@@ -39,6 +40,7 @@ class TrackingSnapshot {
     this.queueStatus,
     this.activeTokenId,
     this.appointmentDate,
+    this.currentTokenPatientName,
     this.isQueueActive = false,
     this.isQueuePaused = false,
     this.isFromCache = false,
@@ -62,6 +64,20 @@ class TrackingSnapshot {
 
   bool get isCompleted => normalizedStatus == 'completed';
 
+  /// Patients can only cancel tokens in 'waiting' or 'pending'/'booked' status.
+  /// Cannot cancel once in progress or serving.
+  bool get isCancellable {
+    if (isClosed) return false;
+    final s = normalizedStatus;
+    if (s == 'in_progress' ||
+        s == 'in-progress' ||
+        s == 'serving' ||
+        s == 'active') {
+      return false;
+    }
+    return s == 'waiting' || s == 'pending' || s == 'booked' || s.isEmpty;
+  }
+
   bool get isClosed =>
       isCancelled || isCompleted || closedStatuses.contains(normalizedStatus);
 
@@ -79,6 +95,7 @@ class TrackingSnapshot {
     String? queueStatus,
     String? activeTokenId,
     String? appointmentDate,
+    String? currentTokenPatientName,
     bool? isQueueActive,
     bool? isQueuePaused,
     bool? isFromCache,
@@ -98,6 +115,8 @@ class TrackingSnapshot {
       queueStatus: queueStatus ?? this.queueStatus,
       activeTokenId: activeTokenId ?? this.activeTokenId,
       appointmentDate: appointmentDate ?? this.appointmentDate,
+      currentTokenPatientName:
+          currentTokenPatientName ?? this.currentTokenPatientName,
       isQueueActive: isQueueActive ?? this.isQueueActive,
       isQueuePaused: isQueuePaused ?? this.isQueuePaused,
       isFromCache: isFromCache ?? this.isFromCache,

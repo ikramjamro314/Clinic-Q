@@ -17,6 +17,7 @@ class TrackingSnapshotModel extends TrackingSnapshot {
     super.queueStatus,
     super.activeTokenId,
     super.appointmentDate,
+    super.currentTokenPatientName,
     super.isQueueActive = false,
     super.isQueuePaused = false,
     super.isFromCache = false,
@@ -51,8 +52,19 @@ class TrackingSnapshotModel extends TrackingSnapshot {
             json['estimated_wait_minutes'] as int? ??
             json['estimatedWait'] as int?);
 
-    final estTime = json['estimatedTime'] as String? ??
+    final rawEstTime = json['estimatedTime'] as String? ??
         json['estimated_time'] as String?;
+
+    String? estTime = rawEstTime;
+    if (rawEstTime != null &&
+        (rawEstTime.contains('T') || rawEstTime.endsWith('Z'))) {
+      try {
+        final slotUtc = DateTime.parse(rawEstTime);
+        estTime = slotUtc.toLocal().toIso8601String();
+      } catch (_) {}
+    }
+
+
 
     final activeTokenIdVal = json['activeTokenId'] as String? ??
         json['active_token_id'] as String? ??
@@ -65,6 +77,11 @@ class TrackingSnapshotModel extends TrackingSnapshot {
     final appointmentDateVal = json['appointmentDate'] as String? ??
         json['appointment_date'] as String? ??
         json['date'] as String?;
+    final currentTokenPatientNameVal =
+        json['currentTokenPatientName'] as String? ??
+        json['current_token_patient_name'] as String? ??
+        json['patientName'] as String? ??
+        json['patient_name'] as String?;
 
     final tokenListRaw = json['tokens'] ?? json['fullTokenList'];
     final List<Token> fullTokens = [];
@@ -90,6 +107,7 @@ class TrackingSnapshotModel extends TrackingSnapshot {
       queueStatus: queueStatus,
       activeTokenId: activeTokenIdVal,
       appointmentDate: appointmentDateVal,
+      currentTokenPatientName: currentTokenPatientNameVal,
       isQueueActive: isQueueActive,
       isQueuePaused: isQueuePaused,
     );

@@ -94,7 +94,18 @@ class TrackingApiService {
 
           final maxLimit = rawData['maxTokensPerDay'] as int? ?? rawData['dailyTokenCap'] as int?;
           final activeTokenIdVal = rawData['activeTokenId'] as String? ?? rawData['active_token_id'] as String?;
-          final estTime = rawData['estimatedTime'] as String? ?? rawData['estimated_time'] as String?;
+          final rawEstTime = rawData['estimatedTime'] as String? ?? rawData['estimated_time'] as String?;
+          String? estTime = rawEstTime;
+          if (rawEstTime != null &&
+              (rawEstTime.contains('T') || rawEstTime.endsWith('Z'))) {
+            try {
+              final slotUtc = DateTime.parse(rawEstTime);
+              estTime = slotUtc.toLocal().toIso8601String();
+            } catch (_) {}
+          }
+          final currentPatientName = rawData['currentTokenPatientName'] as String? ??
+              rawData['current_token_patient_name'] as String? ??
+              rawData['patientName'] as String?;
 
           // Compute estimated waiting/ahead if not supplied by backend and queue is NOT paused
           if (!isPaused) {
@@ -122,6 +133,7 @@ class TrackingApiService {
             activeTokenId: activeTokenIdVal,
             isQueueActive: isQueueActive,
             isQueuePaused: isQueuePaused,
+            currentTokenPatientName: currentPatientName,
           );
         }
       } catch (e) {

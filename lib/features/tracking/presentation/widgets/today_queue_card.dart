@@ -5,12 +5,14 @@ class TodayQueueCard extends StatelessWidget {
   final int nowServingNumber;
   final int yourTokenNumber;
   final String label;
+  final String? patientName;
 
   const TodayQueueCard({
     super.key,
     required this.nowServingNumber,
     required this.yourTokenNumber,
     this.label = 'If you book now, your token is',
+    this.patientName,
   });
 
   @override

@@ -1,3 +1,4 @@
+import 'package:clinic_q/app/app_routes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -48,65 +49,80 @@ class _PickDayScreenState extends ConsumerState<PickDayScreen> {
       ),
       body: widget.initialDoctor != null
           ? _buildContent(widget.initialDoctor!)
-          : ref.watch(doctorLoaderProvider(widget.doctorId)).when(
-              loading: () => const Center(child: ClinicQLoader()),
-              error: (err, stack) => Center(
-                child: ClinicQErrorWidget(
-                  message: err.toString(),
-                  onRetry: () =>
-                      ref.refresh(doctorLoaderProvider(widget.doctorId)),
+          : ref
+                .watch(doctorLoaderProvider(widget.doctorId))
+                .when(
+                  loading: () => const Center(child: ClinicQLoader()),
+                  error: (err, stack) => Center(
+                    child: ClinicQErrorWidget(
+                      message: err.toString(),
+                      onRetry: () =>
+                          ref.refresh(doctorLoaderProvider(widget.doctorId)),
+                    ),
+                  ),
+                  data: (doctor) {
+                    if (doctor == null) {
+                      return const Center(child: Text('Doctor not found'));
+                    }
+                    return _buildContent(doctor);
+                  },
                 ),
-              ),
-              data: (doctor) {
-                if (doctor == null) {
-                  return const Center(child: Text('Doctor not found'));
-                }
-                return _buildContent(doctor);
-              },
-            ),
     );
   }
 
   Widget _buildContent(DoctorEntity doctor) {
-    final availableDatesAsync = ref.watch(doctorAvailableDatesProvider(widget.doctorId));
+    final availableDatesAsync = ref.watch(
+      doctorAvailableDatesProvider(widget.doctorId),
+    );
 
     return availableDatesAsync.when(
       loading: () => const Center(child: ClinicQLoader()),
       error: (err, _) {
-        // Graceful fallback to client-side date calculations if API fails or offline
-        return _buildDaysList(
-          doctor: doctor,
-          days: BookingDateUtils.getUpcomingDays(
-            doctor,
-            targetWorkingDaysCount: 3,
-          ),
+        final fallback = BookingDateUtils.getUpcomingDays(
+          doctor,
+          targetWorkingDaysCount: 3,
         );
+        if (fallback.isEmpty || !fallback.any((d) => d.isWorking)) {
+          return _buildNoAvailableDays(doctor);
+        }
+        return _buildDaysList(doctor: doctor, days: fallback);
       },
       data: (apiDates) {
         if (apiDates.isEmpty) {
-          // Fallback if empty
-          return _buildDaysList(
-            doctor: doctor,
-            days: BookingDateUtils.getUpcomingDays(
-              doctor,
-              targetWorkingDaysCount: 3,
-            ),
+          final fallback = BookingDateUtils.getUpcomingDays(
+            doctor,
+            targetWorkingDaysCount: 3,
           );
+          if (fallback.isEmpty || !fallback.any((d) => d.isWorking)) {
+            return _buildNoAvailableDays(doctor);
+          }
+          return _buildDaysList(doctor: doctor, days: fallback);
         }
 
         // Convert API dates to BookingDayItem objects
         final now = DateTime.now();
-        final tomorrow = DateTime(now.year, now.month, now.day).add(const Duration(days: 1));
+        final tomorrow = DateTime(
+          now.year,
+          now.month,
+          now.day,
+        ).add(const Duration(days: 1));
 
         final days = apiDates.map((apiItem) {
-          final parsedDate = DateTime.tryParse(apiItem.date) ??
-              DateTime(now.year, now.month, now.day).add(const Duration(days: 1));
+          final parsedDate =
+              DateTime.tryParse(apiItem.date) ??
+              DateTime(
+                now.year,
+                now.month,
+                now.day,
+              ).add(const Duration(days: 1));
 
-          final isTomorrow = parsedDate.year == tomorrow.year &&
+          final isTomorrow =
+              parsedDate.year == tomorrow.year &&
               parsedDate.month == tomorrow.month &&
               parsedDate.day == tomorrow.day;
 
-          final weekdayName = BookingDateUtils.weekdayNames[parsedDate.weekday - 1];
+          final weekdayName =
+              BookingDateUtils.weekdayNames[parsedDate.weekday - 1];
           final dayLabel = isTomorrow ? 'Tomorrow' : weekdayName;
 
           return BookingDayItem(
@@ -115,18 +131,85 @@ class _PickDayScreenState extends ConsumerState<PickDayScreen> {
             shortWeekday: apiItem.dayName.toUpperCase(),
             dayNumber: parsedDate.day,
             isWorking: true,
-            statusText: '${apiItem.tokensRemaining} of ${apiItem.dailyTokenCap} tokens left',
+            statusText:
+                '${apiItem.tokensRemaining} of ${apiItem.dailyTokenCap} tokens left',
             tokensLeft: apiItem.tokensRemaining,
             totalTokens: apiItem.dailyTokenCap,
           );
         }).toList();
 
-        return _buildDaysList(
-          doctor: doctor,
-          days: days,
-          apiDates: apiDates,
-        );
+        return _buildDaysList(doctor: doctor, days: days, apiDates: apiDates);
       },
+    );
+  }
+
+  Widget _buildNoAvailableDays(DoctorEntity doctor) {
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
+        child: Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    BookingDoctorCard(doctor: doctor),
+                    const SizedBox(height: 32),
+                    Center(
+                      child: Container(
+                        padding: const EdgeInsets.all(24),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: ClinicQColors.cardBorder),
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.calendar_month_outlined,
+                              size: 48,
+                              color: ClinicQColors.textTertiary,
+                            ),
+                            const SizedBox(height: 16),
+                            const Text(
+                              'No Upcoming Dates Available',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                                color: ClinicQColors.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              '${doctor.name} currently has no working schedule or available tokens. Please check back later or consult another doctor.',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                color: ClinicQColors.textSecondary,
+                                height: 1.4,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16.0),
+              child: ClinicQButton(
+                label: 'Choose Another Doctor',
+                gradient: ClinicQColors.gradientPrimary,
+                onPressed: () => context.go(AppRoutes.doctors),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -201,7 +284,8 @@ class _PickDayScreenState extends ConsumerState<PickDayScreen> {
                         setState(() {
                           _selectedDate = item.date;
                           if (apiDates != null && index < apiDates.length) {
-                            _selectedNextTokenNumber = apiDates[index].nextTokenNumber;
+                            _selectedNextTokenNumber =
+                                apiDates[index].nextTokenNumber;
                           }
                         });
                       });
@@ -350,7 +434,8 @@ class _PickDayScreenState extends ConsumerState<PickDayScreen> {
     }
 
     return GestureDetector(
-      onTap: onSelect ??
+      onTap:
+          onSelect ??
           () {
             setState(() {
               _selectedDate = item.date;

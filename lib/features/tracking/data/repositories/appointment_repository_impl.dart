@@ -152,11 +152,6 @@ class AppointmentRepositoryImpl implements AppointmentRepository {
     try {
       await _apiService.cancelToken(id);
       debugPrint('[Appointment] Token cancelled on server successfully');
-    } catch (e) {
-      debugPrint(
-        '[Appointment] API cancel failed — proceeding with local cache cancel: $e',
-      );
-    } finally {
       try {
         final cachedRows = await _localDataSource.getCachedTokens();
         final targetIndex = cachedRows.indexWhere((r) => r.id == id);
@@ -173,6 +168,10 @@ class AppointmentRepositoryImpl implements AppointmentRepository {
           '[Appointment] Local cache cancel update failed: $cacheError',
         );
       }
+    } catch (e) {
+      final appEx = mapErrorToException(e);
+      debugPrint('[Appointment] API cancel failed: ${appEx.message}');
+      throw appEx;
     }
   }
 

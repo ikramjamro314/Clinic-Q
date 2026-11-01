@@ -45,7 +45,15 @@ class TrackingRepositoryImpl implements TrackingRepository {
           }
         }
 
-        final session = Supabase.instance.client.auth.currentSession;
+        var session = Supabase.instance.client.auth.currentSession;
+        if (session != null && session.isExpired) {
+          try {
+            final response = await Supabase.instance.client.auth.refreshSession();
+            session = response.session;
+          } catch (e) {
+            debugPrint('[TrackingWS] Session refresh failed before socket connect: $e');
+          }
+        }
         final token = session?.accessToken;
 
         final rawSocketUrl =
@@ -117,6 +125,16 @@ class TrackingRepositoryImpl implements TrackingRepository {
                   currentTokenNumber: newCurrentToken,
                   patientsAheadCount: newPatientsAhead,
                   estimatedWaitMinutes: newEstWait,
+                  currentTokenPatientName:
+                      (data['currentTokenPatientName'] as String?) ??
+                      (data['current_token_patient_name'] as String?) ??
+                      (data['patientName'] as String?) ??
+                      currentSnapshot!.currentTokenPatientName,
+                  status: (data['status'] as String?) ??
+                      (newCurrentToken == currentSnapshot!.yourTokenNumber &&
+                              !currentSnapshot!.isClosed
+                          ? 'serving'
+                          : currentSnapshot!.status),
                   lastSyncedAt: DateTime.now(),
                 );
 
@@ -126,6 +144,15 @@ class TrackingRepositoryImpl implements TrackingRepository {
 
                 if (!controller.isClosed) {
                   controller.add(currentSnapshot!);
+                }
+                if (newCurrentToken >= currentSnapshot!.yourTokenNumber ||
+                    data['status'] != null) {
+                  getLiveTracking(tokenId).then((authoritativeSnapshot) {
+                    currentSnapshot = authoritativeSnapshot;
+                    if (!controller.isClosed) {
+                      controller.add(authoritativeSnapshot);
+                    }
+                  }).catchError((_) {});
                 }
                 return;
               }
@@ -150,6 +177,8 @@ class TrackingRepositoryImpl implements TrackingRepository {
         socket!.onConnect((_) async {
           debugPrint('[TrackingWS] Connected to WebSocket server');
           socket!.emit('join:token', tokenId);
+          socket!.emit('join:token', 'token:$tokenId');
+          socket!.emit('join:room', 'token:$tokenId');
 
           // Resolve doctorId in the background so it doesn't block initial connection & emit
           _localDataSource
@@ -178,12 +207,28 @@ class TrackingRepositoryImpl implements TrackingRepository {
         socket!.on('token:created', onDataReceived);
         socket!.on('queue:updated', onDataReceived);
         socket!.on('ETA_UPDATED', onDataReceived);
+        socket!.on('token:called', onDataReceived);
+        socket!.on('token:completed', onDataReceived);
+        socket!.on('queue:closed', onDataReceived);
+        socket!.on('queue:paused', onDataReceived);
+        socket!.on('queue:resumed', onDataReceived);
         // Fired when receptionist or system cancels / skips a token
         socket!.on('token:cancelled', onDataReceived);
         socket!.on('token:canceled', onDataReceived);
         socket!.on('token:skipped', onDataReceived);
         socket!.on('token:missed', onDataReceived);
         socket!.on('token:updated', onDataReceived);
+        socket!.on('token:called', onDataReceived);
+        socket!.on('token:completed', onDataReceived);
+        socket!.on('token:serving', onDataReceived);
+        socket!.on('patient:called', onDataReceived);
+        socket!.on('TOKEN_CALLED', onDataReceived);
+        socket!.on('TOKEN_UPDATED', onDataReceived);
+        socket!.on('TOKEN_COMPLETED', onDataReceived);
+        socket!.on('QUEUE_UPDATED', onDataReceived);
+        socket!.on('queue:closed', onDataReceived);
+        socket!.on('queue:paused', onDataReceived);
+        socket!.on('queue:resumed', onDataReceived);
 
         socket!.onDisconnect((_) {
           debugPrint('[TrackingWS] Disconnected from server');
@@ -248,7 +293,15 @@ class TrackingRepositoryImpl implements TrackingRepository {
 
     Future<void> connect() async {
       try {
-        final session = Supabase.instance.client.auth.currentSession;
+        var session = Supabase.instance.client.auth.currentSession;
+        if (session != null && session.isExpired) {
+          try {
+            final response = await Supabase.instance.client.auth.refreshSession();
+            session = response.session;
+          } catch (e) {
+            debugPrint('[TrackingWS] Session refresh failed before socket connect: $e');
+          }
+        }
         final token = session?.accessToken;
 
         final rawSocketUrl =
@@ -314,6 +367,11 @@ class TrackingRepositoryImpl implements TrackingRepository {
         socket!.on('queue:updated', onDataReceived);
         socket!.on('token:created', onDataReceived);
         socket!.on('ETA_UPDATED', onDataReceived);
+        socket!.on('token:called', onDataReceived);
+        socket!.on('token:completed', onDataReceived);
+        socket!.on('queue:closed', onDataReceived);
+        socket!.on('queue:paused', onDataReceived);
+        socket!.on('queue:resumed', onDataReceived);
 
         socket!.onDisconnect((_) {
           debugPrint('[DoctorQueueWS] Disconnected from server');

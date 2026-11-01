@@ -30,6 +30,7 @@ class AppRoutes {
   static const String bookingSuccess = '/booking/success';
   static const String tracking = '/tracking/:id';
   static const String trackingCompleted = '/tracking/:id/completed';
+  static const String queue = '/queue';
 
   static String otpVerificationWithParams({required String email}) {
     final queryParams = <String, String>{'email': email};

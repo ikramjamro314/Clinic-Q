@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:clinic_q/features/tracking/domain/entities/token.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/error/exception_mapper.dart';
 import '../providers.dart';
 import '../../../ratings/presentation/ratings_providers.dart';
 import '../../../auth/presentation/auth_providers.dart';
@@ -47,7 +48,7 @@ class TrackingNotifier extends Notifier<TrackingState> {
           onError: (e) {
             state = state.copyWith(
               isLoading: false,
-              errorMessage: e.toString(),
+              errorMessage: mapErrorToException(e).message,
             );
           },
         );
@@ -146,7 +147,7 @@ class TrackingNotifier extends Notifier<TrackingState> {
     } catch (e) {
       state = state.copyWith(
         isFeedbackSubmitting: false,
-        errorMessage: e.toString(),
+        errorMessage: mapErrorToException(e).message,
       );
       return false;
     }

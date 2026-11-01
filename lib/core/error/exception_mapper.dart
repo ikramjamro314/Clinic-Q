@@ -42,6 +42,43 @@ AppException mapErrorToException(Object error) {
             return const QueueClosedException();
           }
 
+          if (apiErrorCode == 'PATIENT_DOCTOR_LIMIT_REACHED') {
+            return ServerException(
+              (apiErrorMessage != null && apiErrorMessage.isNotEmpty)
+                  ? apiErrorMessage
+                  : 'You already have an active or upcoming appointment with this doctor.',
+            );
+          }
+
+          if (apiErrorCode == 'PATIENT_TOTAL_LIMIT_REACHED') {
+            return ServerException(
+              (apiErrorMessage != null && apiErrorMessage.isNotEmpty)
+                  ? apiErrorMessage
+                  : 'You have reached the maximum allowed upcoming appointments (3). Please complete or cancel an existing appointment first.',
+            );
+          }
+
+          if (apiErrorCode == 'RATE_LIMIT_EXCEEDED' || statusCode == 429) {
+            return ServerException(
+              (apiErrorMessage != null && apiErrorMessage.isNotEmpty)
+                  ? apiErrorMessage
+                  : 'Too many booking attempts. Please slow down and try again in a minute.',
+            );
+          }
+
+          if (apiErrorCode == 'DATE_OUT_OF_RANGE') {
+            return ServerException(
+              apiErrorMessage ??
+                  "Cannot book appointments in the past or beyond the clinic's allowed window.",
+            );
+          }
+
+          if (apiErrorCode == 'SHIFT_LIMIT_REACHED') {
+            return ServerException(
+              apiErrorMessage ?? "The doctor's schedule for this date is full.",
+            );
+          }
+
           if (statusCode == 404) {
             return NotFoundException(
               apiErrorMessage ?? "We couldn't find what you were looking for.",

@@ -15,24 +15,27 @@ class AppointmentApiService {
     bool? isFuture,
     String? notes,
   }) async {
-    bool calculatedIsFuture = isFuture ?? false;
-    if (isFuture == null && appointmentDate != null) {
+    final now = DateTime.now();
+    final todayStr =
+        '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+
+    String formattedDate = todayStr;
+    if (appointmentDate != null && appointmentDate.trim().isNotEmpty) {
       try {
-        final parsed = DateTime.parse(appointmentDate);
-        final now = DateTime.now();
-        final today = DateTime(now.year, now.month, now.day);
-        final appDate = DateTime(parsed.year, parsed.month, parsed.day);
-        calculatedIsFuture = appDate.isAfter(today);
-      } catch (_) {}
+        final parsed = DateTime.parse(appointmentDate.trim());
+        formattedDate =
+            '${parsed.year.toString().padLeft(4, '0')}-${parsed.month.toString().padLeft(2, '0')}-${parsed.day.toString().padLeft(2, '0')}';
+      } catch (_) {
+        formattedDate = appointmentDate.trim();
+      }
     }
 
-    final body = {
+    final body = <String, dynamic>{
       'doctorId': doctorId,
       'clinicId': clinicId,
       'userId': userId,
-      'isFuture': calculatedIsFuture,
-      'appointmentDate': ?appointmentDate,
-      'notes': ?notes,
+      'appointmentDate': formattedDate,
+      if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
     };
 
     final response = await _dio.post('/api/patient/tokens', data: body);
@@ -89,14 +92,15 @@ class AppointmentApiService {
     try {
       final response = await _dio.patch('/api/patient/tokens/$id/cancel');
       ApiResponse.process(response.data);
-    } catch (e) {
-      try {
-        final response = await _dio.put('/api/patient/tokens/$id/cancel');
-        ApiResponse.process(response.data);
-      } catch (_) {
-        final response = await _dio.post('/api/patient/tokens/$id/cancel');
-        ApiResponse.process(response.data);
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 405) {
+        try {
+          final response = await _dio.post('/api/patient/tokens/$id/cancel');
+          ApiResponse.process(response.data);
+          return;
+        } catch (_) {}
       }
+      rethrow;
     }
   }
 }

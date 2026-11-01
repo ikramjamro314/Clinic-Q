@@ -368,15 +368,20 @@ class _TrackingBody extends ConsumerWidget {
               if (success) {
                 container.invalidate(activeTokenLookupProvider);
                 scaffoldMessenger.showSnackBar(
-                  const SnackBar(
+                  SnackBar(
                     content: Text('Appointment cancelled successfully.'),
                   ),
                 );
                 router.go(AppRoutes.home);
               } else {
                 scaffoldMessenger.showSnackBar(
-                  const SnackBar(
-                    content: Text('Failed to cancel appointment.'),
+                  SnackBar(
+                    content: Text(
+                      container
+                              .read(trackingViewModelProvider(tokenId))
+                              .errorMessage ??
+                          'Failed to cancel appointment.',
+                    ),
                     backgroundColor: ClinicQColors.errorIcon,
                   ),
                 );
@@ -601,7 +606,7 @@ class _TrackingBody extends ConsumerWidget {
                               const SizedBox(height: 20),
 
                               // Restyled Cancel Button
-                              if (snapshot.status != 'cancelled')
+                              if (snapshot.isCancellable)
                                 Padding(
                                   padding: const EdgeInsets.only(
                                     bottom: 24.0,
@@ -647,6 +652,7 @@ class _TrackingBody extends ConsumerWidget {
                                 nowServingNumber: snapshot.currentTokenNumber,
                                 yourTokenNumber: snapshot.yourTokenNumber,
                                 label: 'Your token',
+
                               ),
                               const SizedBox(height: 14),
 
@@ -706,7 +712,7 @@ class _TrackingBody extends ConsumerWidget {
                             ],
 
                             // Restyled Cancel Button (Secondary & Destructive in tone, sits safely above bottom bar)
-                            if (snapshot?.status != 'cancelled')
+                            if (snapshot != null && snapshot.isCancellable)
                               Padding(
                                 padding: const EdgeInsets.only(
                                   bottom: 24.0,

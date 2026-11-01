@@ -78,10 +78,10 @@ class BookingDateUtils {
   ];
 
   /// Checks if the doctor is working on a specific date based on their workingDays.
+  /// Strictly aligns with backend rule: returns false if working_days is empty.
   static bool isDoctorWorkingOn(DoctorEntity doctor, DateTime date) {
     if (doctor.workingDays.isEmpty) {
-      // If not specified, default to working Monday to Friday (weekdays 1-5)
-      return date.weekday <= 5;
+      return false;
     }
 
     final currentWeekdayName = weekdayNames[date.weekday - 1].toLowerCase();

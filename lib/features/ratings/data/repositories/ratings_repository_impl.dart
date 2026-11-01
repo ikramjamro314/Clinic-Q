@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import '../../../../core/error/exception_mapper.dart';
 import 'package:clinic_q/features/ratings/domain/entities/review_entity.dart';
 import 'package:clinic_q/features/ratings/domain/repositories/ratings_repository.dart';
 
@@ -56,15 +57,19 @@ class RatingsRepositoryImpl implements RatingsRepository {
         '/api/patient/doctors/$doctorId/ratings',
         data: {
           'clinicId': clinicId,
+          'clinic_id': clinicId,
           'stars': validStars,
+          'rating': validStars,
           'review': review,
           'userId': userId,
+          'patientId': userId,
+          'patient_id': userId,
         },
       );
       debugPrint('[Ratings] submitFeedback response: ${response.data}');
     } catch (e) {
       debugPrint('[Ratings] submitFeedback failed: $e');
-      rethrow;
+      throw mapErrorToException(e);
     }
   }
 

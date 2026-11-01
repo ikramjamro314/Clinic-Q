@@ -36,9 +36,7 @@ class DoctorModel extends DoctorEntity {
   }
 
   factory DoctorModel.fromJson(Map<String, dynamic> json) {
-    final rawWorkingDays = json['workingDays'] is List
-        ? List<String>.from(json['workingDays'] as List)
-        : const <String>[];
+    final rawWorkingDays = _parseList(json['workingDays'] ?? json['working_days']);
     final clinicIdVal = json['clinicId'] as String? ?? json['clinic_id'] as String?;
     final rawClinicName = json['clinicName'] as String? ?? json['clinic_name'] as String?;
     final rawClinicAddress = json['clinicAddress'] as String? ??
@@ -56,17 +54,30 @@ class DoctorModel extends DoctorEntity {
           : (clinicIdVal != null
               ? 'Clinic ${clinicIdVal.length > 4 ? clinicIdVal.substring(0, 4) : clinicIdVal}'
               : 'Clinic'),
-      photoUrl: json['image'] as String? ?? json['photoUrl'] as String?,
-      rating: (json['rating'] as num?)?.toDouble() ?? 4.9,
-      reviewCount: (json['reviewCount'] as num?)?.toInt() ?? 80,
+      photoUrl: json['image'] as String? ??
+          json['photoUrl'] as String? ??
+          json['photo_url'] as String?,
+      rating: (json['rating'] as num?)?.toDouble() ??
+          (json['avgRating'] as num?)?.toDouble() ??
+          4.9,
+      reviewCount: (json['reviewCount'] as num?)?.toInt() ??
+          (json['review_count'] as num?)?.toInt() ??
+          (json['totalReviews'] as num?)?.toInt() ??
+          80,
       price: (json['consultationFee'] as num?)?.toDouble() ??
+          (json['consultation_fee'] as num?)?.toDouble() ??
           (json['price'] as num?)?.toDouble() ??
           2500.0,
       durationMinutes: (json['avgServiceDuration'] as num?)?.toInt() ??
+          (json['avg_service_duration'] as num?)?.toInt() ??
           (json['durationMinutes'] as num?)?.toInt() ??
           20,
-      isInterested: json['isInterested'] as bool? ?? false,
-      isAvailable: json['isAvailable'] as bool? ?? true,
+      isInterested: json['isInterested'] as bool? ??
+          json['is_interested'] as bool? ??
+          false,
+      isAvailable: json['isAvailable'] as bool? ??
+          json['is_available'] as bool? ??
+          true,
       about: json['about'] as String? ??
           json['qualification'] as String? ??
           'Specialist Physician',
@@ -76,9 +87,12 @@ class DoctorModel extends DoctorEntity {
       qualification: json['qualification'] as String?,
       experience: (json['experience'] as num?)?.toInt(),
       workingDays: rawWorkingDays,
-      startTime: json['startTime'] as String?,
-      endTime: json['endTime'] as String?,
-      maxTokensPerDay: (json['maxTokensPerDay'] as num?)?.toInt() ?? 30,
+      startTime: json['startTime'] as String? ?? json['start_time'] as String?,
+      endTime: json['endTime'] as String? ?? json['end_time'] as String?,
+      maxTokensPerDay: (json['maxTokensPerDay'] as num?)?.toInt() ??
+          (json['max_tokens_per_day'] as num?)?.toInt() ??
+          (json['dailyTokenCap'] as num?)?.toInt() ??
+          30,
     );
   }
 
