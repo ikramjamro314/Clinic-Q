@@ -10,6 +10,26 @@ class BookingDoctorCard extends StatelessWidget {
     required this.doctor,
   });
 
+  Widget _buildInitialsCircle(String initials) {
+    return Container(
+      width: 54,
+      height: 54,
+      decoration: const BoxDecoration(
+        color: Color(0xFFCCFBF1), // Mint teal light
+        shape: BoxShape.circle,
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        initials,
+        style: const TextStyle(
+          color: Color(0xFF0F6258),
+          fontSize: 18,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     // Generate 2-letter initials
@@ -46,22 +66,19 @@ class BookingDoctorCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Container(
-            width: 54,
-            height: 54,
-            decoration: BoxDecoration(
-              color: const Color(0xFFCCFBF1), // Mint teal light
-              shape: BoxShape.circle,
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              initials,
-              style: const TextStyle(
-                color: Color(0xFF0F6258),
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
+          ClipOval(
+            child: (doctor.photoUrl != null &&
+                    doctor.photoUrl!.trim().isNotEmpty &&
+                    !doctor.photoUrl!.contains('example.com'))
+                ? Image.network(
+                    doctor.photoUrl!.trim(),
+                    width: 54,
+                    height: 54,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) =>
+                        _buildInitialsCircle(initials),
+                  )
+                : _buildInitialsCircle(initials),
           ),
           const SizedBox(width: 14),
           Expanded(

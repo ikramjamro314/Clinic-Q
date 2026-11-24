@@ -63,7 +63,8 @@ class Token {
 
   bool get isCancelledStatus => _cancelledStatuses.contains(normalizedStatus);
 
-  bool get isCompletedStatus => normalizedStatus == 'completed';
+  bool get isCompletedStatus =>
+      normalizedStatus == 'completed' || normalizedStatus == 'done';
 
   bool get isClosedStatus =>
       isCancelledStatus ||

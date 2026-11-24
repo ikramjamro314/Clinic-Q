@@ -20,7 +20,7 @@ class AppInitializer {
     final user = authRepository.getCurrentUser();
 
     if (user == null) {
-      return AppRoutes.roleSelection;
+      return AppRoutes.login;
     }
 
     return AppRoutes.home;

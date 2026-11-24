@@ -187,17 +187,32 @@ class AppointmentRepositoryImpl implements AppointmentRepository {
     try {
       final liveData = await _apiService.getLiveQueue(doctorId);
       if (liveData != null) {
-        final currentTokenNumber = liveData['currentTokenNumber'] as int? ?? 0;
-        final totalWaiting = liveData['totalWaiting'] as int? ?? 0;
-        final totalTokensToday = liveData['totalTokensToday'] as int? ?? 0;
-        final tokensRaw = liveData['tokens'];
+        final currentTokenNumber = liveData['currentTokenNumber'] as int? ??
+            liveData['currentlyServing'] as int? ??
+            liveData['current_token_number'] as int? ??
+            0;
+        final totalWaiting = liveData['totalWaiting'] as int? ??
+            liveData['total_waiting'] as int? ??
+            liveData['patientsAheadCount'] as int? ??
+            0;
+        final totalTokensToday = liveData['totalTokensToday'] as int? ??
+            liveData['total_tokens_today'] as int? ??
+            0;
+        final tokensRaw = liveData['tokens'] ?? liveData['fullTokenList'];
 
-        int nextTokenNumber = totalTokensToday + 1;
+        int nextTokenNumber = liveData['nextTokenNumber'] as int? ??
+            liveData['next_token_number'] as int? ??
+            liveData['nextToken'] as int? ??
+            liveData['next_token'] as int? ??
+            (totalTokensToday > 0 ? totalTokensToday + 1 : 1);
+
         if (tokensRaw is List && tokensRaw.isNotEmpty) {
           int maxNum = 0;
           for (final t in tokensRaw) {
             if (t is Map<String, dynamic>) {
-              final num = t['tokenNumber'] as int? ?? 0;
+              final num = t['tokenNumber'] as int? ??
+                  t['token_number'] as int? ??
+                  0;
               if (num > maxNum) maxNum = num;
             }
           }
@@ -226,64 +241,76 @@ class AppointmentRepositoryImpl implements AppointmentRepository {
     }
 
     // 2. Fallback: Calculate from tokens list
-    final tokens = await getTokens(doctorId: doctorId, clinicId: clinicId);
-    final todayStr = DateTime.now().toIso8601String().substring(0, 10);
+    try {
+      final tokens = await getTokens(doctorId: doctorId, clinicId: clinicId);
+      final todayStr = DateTime.now().toIso8601String().substring(0, 10);
 
-    final todayTokens = tokens.where((t) {
-      if (t.createdAt == null) return false;
-      return t.createdAt!.startsWith(todayStr);
-    }).toList();
+      final todayTokens = tokens.where((t) {
+        if (t.createdAt == null) return false;
+        return t.createdAt!.startsWith(todayStr);
+      }).toList();
 
-    final patientsAheadCount = todayTokens.where((t) {
-      return t.isActiveStatus;
-    }).length;
+      final patientsAheadCount = todayTokens.where((t) {
+        return t.isActiveStatus;
+      }).length;
 
-    int nowServingNumber = 0;
-    final activeTokens = todayTokens
-        .where(
-          (t) =>
-              t.status == 'active' ||
-              t.status == 'in-progress' ||
-              t.status == 'serving',
-        )
-        .toList();
-    if (activeTokens.isNotEmpty) {
-      activeTokens.sort(
-        (a, b) => (a.tokenNumber ?? 0).compareTo(b.tokenNumber ?? 0),
-      );
-      nowServingNumber = activeTokens.first.tokenNumber ?? 0;
-    } else {
-      final completedTokens = todayTokens
-          .where((t) => t.status == 'completed')
+      int nowServingNumber = 0;
+      final activeTokens = todayTokens
+          .where(
+            (t) =>
+                t.status == 'active' ||
+                t.status == 'in-progress' ||
+                t.status == 'serving',
+          )
           .toList();
-      if (completedTokens.isNotEmpty) {
-        completedTokens.sort(
+      if (activeTokens.isNotEmpty) {
+        activeTokens.sort(
           (a, b) => (a.tokenNumber ?? 0).compareTo(b.tokenNumber ?? 0),
         );
-        nowServingNumber = completedTokens.last.tokenNumber ?? 0;
+        nowServingNumber = activeTokens.first.tokenNumber ?? 0;
+      } else {
+        final completedTokens = todayTokens
+            .where((t) => t.status == 'completed')
+            .toList();
+        if (completedTokens.isNotEmpty) {
+          completedTokens.sort(
+            (a, b) => (a.tokenNumber ?? 0).compareTo(b.tokenNumber ?? 0),
+          );
+          nowServingNumber = completedTokens.last.tokenNumber ?? 0;
+        }
       }
+
+      int nextTokenNumber = 1;
+      if (todayTokens.isNotEmpty) {
+        final maxToken = todayTokens
+            .map((t) => t.tokenNumber ?? 0)
+            .fold<int>(0, (max, val) => val > max ? val : max);
+        nextTokenNumber = maxToken + 1;
+      }
+
+      final estimatedWaitMinutes = patientsAheadCount * avgDuration;
+
+      debugPrint(
+        '[Appointment] Fallback Queue preview — ahead=$patientsAheadCount, nowServing=#$nowServingNumber, next=#$nextTokenNumber, estWait=${estimatedWaitMinutes}min',
+      );
+
+      return QueuePreview(
+        nextTokenNumber: nextTokenNumber,
+        nowServingNumber: nowServingNumber,
+        patientsAheadCount: patientsAheadCount,
+        estimatedWaitMinutes: estimatedWaitMinutes,
+      );
+    } catch (e) {
+      debugPrint(
+        '[Appointment] Fallback tokens calculation failed ($e). Returning default queue preview.',
+      );
+      return const QueuePreview(
+        nextTokenNumber: 1,
+        nowServingNumber: 0,
+        patientsAheadCount: 0,
+        estimatedWaitMinutes: 0,
+      );
     }
-
-    int nextTokenNumber = 1;
-    if (todayTokens.isNotEmpty) {
-      final maxToken = todayTokens
-          .map((t) => t.tokenNumber ?? 0)
-          .fold<int>(0, (max, val) => val > max ? val : max);
-      nextTokenNumber = maxToken + 1;
-    }
-
-    final estimatedWaitMinutes = patientsAheadCount * avgDuration;
-
-    debugPrint(
-      '[Appointment] Fallback Queue preview — ahead=$patientsAheadCount, nowServing=#$nowServingNumber, next=#$nextTokenNumber, estWait=${estimatedWaitMinutes}min',
-    );
-
-    return QueuePreview(
-      nextTokenNumber: nextTokenNumber,
-      nowServingNumber: nowServingNumber,
-      patientsAheadCount: patientsAheadCount,
-      estimatedWaitMinutes: estimatedWaitMinutes,
-    );
   }
 
   TokensTableCompanion _toDriftCompanion(Token entity) {

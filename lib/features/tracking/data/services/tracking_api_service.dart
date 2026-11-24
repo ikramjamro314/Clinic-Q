@@ -18,7 +18,11 @@ class TrackingApiService {
     String? tokenOwnStatus;
     try {
       final tokenDetails = await _getTokenDetails(tokenId);
-      doctorId = tokenDetails?['doctorId'] as String? ?? tokenDetails?['doctor_id'] as String?;
+      doctorId = tokenDetails?['doctorId'] as String? ??
+          tokenDetails?['doctor_id'] as String? ??
+          (tokenDetails?['doctor'] is Map
+              ? ((tokenDetails?['doctor'] as Map)['id'] as String? ?? (tokenDetails?['doctor'] as Map)['_id'] as String?)
+              : null);
       tokenOwnStatus = tokenDetails?['status'] as String?;
     } catch (e) {
       print('[Tracking] Error fetching doctor ID for token in getLiveTracking: $e');
@@ -172,7 +176,11 @@ class TrackingApiService {
 
   Future<String?> getDoctorIdForToken(String tokenId) async {
     final details = await _getTokenDetails(tokenId);
-    return details?['doctorId'] as String? ?? details?['doctor_id'] as String?;
+    return details?['doctorId'] as String? ??
+        details?['doctor_id'] as String? ??
+        (details?['doctor'] is Map
+            ? ((details?['doctor'] as Map)['id'] as String? ?? (details?['doctor'] as Map)['_id'] as String?)
+            : null);
   }
 
   Future<String?> getClinicIdForToken(String tokenId) async {
@@ -180,7 +188,11 @@ class TrackingApiService {
       final response = await _dio.get('/api/patient/tokens/$tokenId');
       final rawData = ApiResponse.process(response.data);
       if (rawData is Map<String, dynamic>) {
-        return rawData['clinicId'] as String? ?? rawData['clinic_id'] as String?;
+        return rawData['clinicId'] as String? ??
+            rawData['clinic_id'] as String? ??
+            (rawData['clinic'] is Map
+                ? ((rawData['clinic'] as Map)['id'] as String? ?? (rawData['clinic'] as Map)['_id'] as String?)
+                : null);
       }
     } catch (e) {
       print('[TrackingApiService] Error fetching clinic ID: $e');

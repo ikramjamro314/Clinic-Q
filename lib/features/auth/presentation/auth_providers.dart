@@ -9,6 +9,7 @@ import '../data/services/supabase_auth_service.dart';
 import 'viewmodels/sign_in_view_model.dart';
 import 'viewmodels/sign_up_view_model.dart';
 import 'viewmodels/otp_verification_view_model.dart';
+import 'viewmodels/forgot_password_view_model.dart';
 import 'viewmodels/profile_view_model.dart';
 import 'viewmodels/onboarding_view_model.dart';
 
@@ -61,6 +62,16 @@ final authProfileSyncNotifierProvider =
 final onboardingViewModelProvider =
     NotifierProvider<OnboardingNotifier, OnboardingState>(
       OnboardingNotifier.new,
+    );
+
+final forgotPasswordViewModelProvider =
+    NotifierProvider<ForgotPasswordNotifier, ForgotPasswordState>(
+      ForgotPasswordNotifier.new,
+    );
+
+final resetPasswordViewModelProvider =
+    NotifierProvider<ResetPasswordNotifier, ResetPasswordState>(
+      ResetPasswordNotifier.new,
     );
 
 class HasProfileNotifier extends Notifier<bool?> {

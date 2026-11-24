@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -29,10 +30,21 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
   late Animation<Offset> _card1Slide;
   late Animation<double> _card2Fade;
   late Animation<Offset> _card2Slide;
+  late final TapGestureRecognizer _termsRecognizer;
+  late final TapGestureRecognizer _privacyRecognizer;
 
   @override
   void initState() {
     super.initState();
+
+    _termsRecognizer = TapGestureRecognizer()
+      ..onTap = () {
+        context.push(AppRoutes.profileTermsAndPolicy);
+      };
+    _privacyRecognizer = TapGestureRecognizer()
+      ..onTap = () {
+        context.push(AppRoutes.profilePrivacyPolicy);
+      };
 
     // Entrance Animation Controller (800ms)
     _entranceController = AnimationController(
@@ -99,6 +111,8 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
 
   @override
   void dispose() {
+    _termsRecognizer.dispose();
+    _privacyRecognizer.dispose();
     _entranceController.dispose();
     super.dispose();
   }
@@ -354,6 +368,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
                                   : ClinicQColors.primaryTeal,
                               fontWeight: FontWeight.bold,
                             ),
+                            recognizer: _termsRecognizer,
                           ),
                           const TextSpan(text: ' & '),
                           TextSpan(
@@ -364,6 +379,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
                                   : ClinicQColors.primaryTeal,
                               fontWeight: FontWeight.bold,
                             ),
+                            recognizer: _privacyRecognizer,
                           ),
                         ],
                       ),

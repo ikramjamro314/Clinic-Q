@@ -5,6 +5,8 @@ class AppRoutes {
   static const String roleSelection = '/role-selection';
   static const String walkInEntry = '/walk-in-entry';
   static const String login = '/login';
+  static const String forgotPassword = '/forgot-password';
+  static const String resetPassword = '/reset-password';
   static const String otpVerification = '/otp-verification';
   static const String profileDetails = '/profile-details';
   static const String profile = '/profile';
@@ -31,6 +33,21 @@ class AppRoutes {
   static const String tracking = '/tracking/:id';
   static const String trackingCompleted = '/tracking/:id/completed';
   static const String queue = '/queue';
+
+  static String forgotPasswordWithEmail({String? email}) {
+    if (email != null && email.trim().isNotEmpty) {
+      return Uri(
+        path: forgotPassword,
+        queryParameters: {'email': email.trim()},
+      ).toString();
+    }
+    return forgotPassword;
+  }
+
+  static String resetPasswordWithEmail({required String email}) {
+    final queryParams = <String, String>{'email': email.trim()};
+    return Uri(path: resetPassword, queryParameters: queryParams).toString();
+  }
 
   static String otpVerificationWithParams({required String email}) {
     final queryParams = <String, String>{'email': email};

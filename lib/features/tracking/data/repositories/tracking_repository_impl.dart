@@ -56,44 +56,25 @@ class TrackingRepositoryImpl implements TrackingRepository {
         }
         final token = session?.accessToken;
 
-        final rawSocketUrl =
-            dotenv.env['SOCKET_URL'] ?? 'https://smart-q-drqx-seven.vercel.app';
-
-        var socketUrl = rawSocketUrl.trim();
-        if (socketUrl.endsWith('/')) {
-          socketUrl = socketUrl.substring(0, socketUrl.length - 1);
-        }
-
-        final uri = Uri.parse(socketUrl);
-        // Remove any accidental :0 from the URL
-        if (socketUrl.contains(':0')) {
-          socketUrl = socketUrl.replaceAll(':0', '');
-        }
-
-        // Explicitly append the default ports to bypass socket_io_client's :0 parser bug
-        final host = uri.host;
-        final scheme = uri.scheme;
-
-        // If the URL has no explicit port, format it to include the default port
-        if (!socketUrl.substring(scheme.length + 3).contains(':')) {
-          if (scheme == 'https') {
-            socketUrl = '$scheme://$host:443';
-          } else if (scheme == 'http') {
-            socketUrl = '$scheme://$host:80';
-          }
-        }
+        const String directSocketUrl = 'https://smart-q-drqx-seven.vercel.app';
+        final rawSocketUrl = dotenv.env['SOCKET_URL']?.trim();
+        final String socketUrl = (rawSocketUrl != null &&
+                rawSocketUrl.isNotEmpty &&
+                !rawSocketUrl.contains('smart-q-dun'))
+            ? rawSocketUrl.replaceAll(':0', '').replaceAll(RegExp(r'/+$'), '')
+            : directSocketUrl;
 
         debugPrint(
-          '[TrackingWS] Connecting with rawSocketUrl: $rawSocketUrl, cleaned & formatted with port: $socketUrl',
+          '[TrackingWS] Connecting directly to socket backend: $socketUrl',
         );
 
         socket = IO.io(
           socketUrl,
           IO.OptionBuilder()
               .setTransports(['websocket'])
+              .disableAutoConnect()
               .setAuth({'token': token})
               .setExtraHeaders({'Authorization': 'Bearer $token'})
-              .enableAutoConnect()
               .setReconnectionDelay(2000)
               .setReconnectionDelayMax(10000)
               .setReconnectionAttempts(10)
@@ -249,6 +230,9 @@ class TrackingRepositoryImpl implements TrackingRepository {
             controller.addError(UnknownException('WebSocket error: $err'));
           }
         });
+
+        // Explicitly initiate connection after all listeners and auth are attached
+        socket!.connect();
       } catch (e) {
         debugPrint('[TrackingWS] Connection setup failed: $e');
         if (!controller.isClosed) {
@@ -304,36 +288,25 @@ class TrackingRepositoryImpl implements TrackingRepository {
         }
         final token = session?.accessToken;
 
-        final rawSocketUrl =
-            dotenv.env['SOCKET_URL'] ?? 'https://smart-q-drqx-seven.vercel.app';
-        var socketUrl = rawSocketUrl.trim();
-        if (socketUrl.endsWith('/')) {
-          socketUrl = socketUrl.substring(0, socketUrl.length - 1);
-        }
+        const String directSocketUrl = 'https://smart-q-drqx-seven.vercel.app';
+        final rawSocketUrl = dotenv.env['SOCKET_URL']?.trim();
+        final String socketUrl = (rawSocketUrl != null &&
+                rawSocketUrl.isNotEmpty &&
+                !rawSocketUrl.contains('smart-q-dun'))
+            ? rawSocketUrl.replaceAll(':0', '').replaceAll(RegExp(r'/+$'), '')
+            : directSocketUrl;
 
-        final uri = Uri.parse(socketUrl);
-        if (socketUrl.contains(':0')) {
-          socketUrl = socketUrl.replaceAll(':0', '');
-        }
-
-        final host = uri.host;
-        final scheme = uri.scheme;
-
-        if (!socketUrl.substring(scheme.length + 3).contains(':')) {
-          if (scheme == 'https') {
-            socketUrl = '$scheme://$host:443';
-          } else if (scheme == 'http') {
-            socketUrl = '$scheme://$host:80';
-          }
-        }
+        debugPrint(
+          '[DoctorQueueWS] Connecting directly to socket backend: $socketUrl',
+        );
 
         socket = IO.io(
           socketUrl,
           IO.OptionBuilder()
               .setTransports(['websocket'])
+              .disableAutoConnect()
               .setAuth({'token': token})
               .setExtraHeaders({'Authorization': 'Bearer $token'})
-              .enableAutoConnect()
               .setReconnectionDelay(2000)
               .setReconnectionDelayMax(10000)
               .setReconnectionAttempts(10)
@@ -384,6 +357,9 @@ class TrackingRepositoryImpl implements TrackingRepository {
         socket!.onError((err) {
           debugPrint('[DoctorQueueWS] Error: $err');
         });
+
+        // Explicitly initiate connection after all listeners and auth are attached
+        socket!.connect();
       } catch (e) {
         debugPrint('[DoctorQueueWS] Connection setup failed: $e');
       }

@@ -71,6 +71,25 @@ class _TrackingCompletedScreenState
                       ),
                     ),
                   ),
+                  // Back Button
+                  Positioned(
+                    top: MediaQuery.of(context).padding.top + 8,
+                    left: 12,
+                    child: IconButton(
+                      icon: const Icon(
+                        Icons.arrow_back,
+                        color: Colors.white,
+                        size: 24,
+                      ),
+                      onPressed: () {
+                        if (context.canPop()) {
+                          context.pop();
+                        } else {
+                          context.go(AppRoutes.home);
+                        }
+                      },
+                    ),
+                  ),
                   Positioned(
                     bottom: 10,
                     child: Container(

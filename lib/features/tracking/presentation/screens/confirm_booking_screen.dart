@@ -107,22 +107,29 @@ class ConfirmBookingScreen extends ConsumerWidget {
         stepText: '1 of 3',
         onBack: () => context.pop(),
       ),
-      body: initialData != null
-          ? _buildScreen(context, initialData!.doctor, initialData!.preview)
-          : ref.watch(tokenInfoLoaderProvider(params)).when(
-              loading: () => const Center(child: ClinicQLoader()),
-              error: (err, stack) => Center(
-                child: ClinicQErrorWidget(
-                  message: err.toString(),
-                  onRetry: () => ref.refresh(tokenInfoLoaderProvider(params)),
-                ),
-              ),
-              data: (data) => _buildScreen(
-                context,
-                initialDoctor ?? data.doctor,
-                data.preview,
-              ),
-            ),
+      body: ref.watch(tokenInfoLoaderProvider(params)).when(
+        loading: () => const Center(child: ClinicQLoader()),
+        error: (err, stack) => Center(
+          child: ClinicQErrorWidget(
+            message: err.toString(),
+            onRetry: () => ref.refresh(tokenInfoLoaderProvider(params)),
+          ),
+        ),
+        data: (data) {
+          final effectiveDoctor = (initialDoctor?.photoUrl != null &&
+                  initialDoctor!.photoUrl!.isNotEmpty)
+              ? initialDoctor!
+              : (data.doctor.photoUrl != null &&
+                      data.doctor.photoUrl!.isNotEmpty)
+                  ? data.doctor
+                  : (initialDoctor ?? data.doctor);
+          return _buildScreen(
+            context,
+            effectiveDoctor,
+            data.preview,
+          );
+        },
+      ),
     );
   }
 

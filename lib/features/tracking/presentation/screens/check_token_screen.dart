@@ -1,4 +1,5 @@
 import 'package:clinic_q/features/doctor/domain/entities/doctor_entity.dart';
+import 'package:clinic_q/features/doctor/presentation/doctor_providers.dart';
 import 'package:clinic_q/features/profile/presentation/profile_providers.dart';
 import 'package:clinic_q/features/tracking/presentation/screens/tracking_screen.dart';
 import 'package:flutter/material.dart';
@@ -102,9 +103,20 @@ class _CheckTokenScreenState extends ConsumerState<CheckTokenScreen> {
     final formattedDate =
         '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
 
+    final targetClinicId = widget.params.doctor.clinicId?.trim() ?? '';
+    if (targetClinicId.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Error: Doctor is not associated with a valid clinic ID.'),
+          backgroundColor: ClinicQColors.errorIcon,
+        ),
+      );
+      return;
+    }
+
     final success = await appointmentNotifier.createToken(
       doctorId: widget.params.doctor.id,
-      clinicId: widget.params.doctor.clinicId ?? 'clinic_1',
+      clinicId: targetClinicId,
       userId: currentUser.id,
       appointmentDate: formattedDate,
       isFuture: !widget.params.isToday,
@@ -121,6 +133,8 @@ class _CheckTokenScreenState extends ConsumerState<CheckTokenScreen> {
 
     if (success) {
       ref.invalidate(activeTokenLookupProvider);
+      ref.invalidate(tokenInfoLoaderProvider);
+      ref.invalidate(doctorAvailableDatesProvider);
 
       final appState = ref.read(appointmentViewModelProvider);
       final bookedToken = appState.tokens.firstWhere(
@@ -128,7 +142,7 @@ class _CheckTokenScreenState extends ConsumerState<CheckTokenScreen> {
         orElse: () => Token(
           id: 'token_${DateTime.now().millisecondsSinceEpoch}',
           doctorId: widget.params.doctor.id,
-          clinicId: widget.params.doctor.clinicId ?? 'clinic_1',
+          clinicId: targetClinicId,
           userId: currentUser.id,
           status: 'booked',
           tokenNumber: widget.params.preview.nextTokenNumber,
@@ -141,7 +155,7 @@ class _CheckTokenScreenState extends ConsumerState<CheckTokenScreen> {
       );
 
       context.push(
-        '/booking/success?doctorId=${widget.params.doctor.id}&clinicId=${widget.params.doctor.clinicId ?? "clinic_1"}',
+        '/booking/success?doctorId=${widget.params.doctor.id}&clinicId=$targetClinicId',
         extra: BookingSuccessParams(
           doctor: widget.params.doctor,
           preview: widget.params.preview,

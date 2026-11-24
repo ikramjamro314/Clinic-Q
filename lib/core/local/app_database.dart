@@ -63,7 +63,8 @@ class ClinicsTable extends Table {
   TextColumn get workingDays => text().nullable()();
   TextColumn get specialties => text().nullable()();
   TextColumn get facilities => text().nullable()();
-  BoolColumn get emergencyServices => boolean().withDefault(const Constant(false))();
+  BoolColumn get emergencyServices =>
+      boolean().withDefault(const Constant(false))();
   TextColumn get createdAt => text().nullable()();
   TextColumn get updatedAt => text().nullable()();
   DateTimeColumn get cachedAt => dateTime()();
@@ -78,12 +79,14 @@ class ProfileTable extends Table {
   TextColumn get role => text()();
   TextColumn get email => text()();
   TextColumn get phone => text().nullable()();
-  BoolColumn get isAccountVerified => boolean().withDefault(const Constant(false))();
+  BoolColumn get isAccountVerified =>
+      boolean().withDefault(const Constant(false))();
   TextColumn get clinicId => text().nullable()();
   TextColumn get createdAt => text().nullable()();
   TextColumn get updatedAt => text().nullable()();
   TextColumn get gender => text().nullable()();
   TextColumn get dateOfBirth => text().nullable()();
+  TextColumn get photoUrl => text().nullable()();
   DateTimeColumn get cachedAt => dateTime()();
 
   @override
@@ -129,29 +132,43 @@ class TrackingCacheTable extends Table {
   Set<Column> get primaryKey => {tokenId};
 }
 
-@DriftDatabase(tables: [DoctorsTable, ClinicsTable, ProfileTable, InterestedItemsTable, TokensTable, TrackingCacheTable])
+@DriftDatabase(
+  tables: [
+    DoctorsTable,
+    ClinicsTable,
+    ProfileTable,
+    InterestedItemsTable,
+    TokensTable,
+    TrackingCacheTable,
+  ],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onUpgrade: (m, from, to) async {
-          if (from < 2) {
-            await m.createTable(interestedItemsTable);
-            try {
-              await m.addColumn(profileTable, profileTable.gender);
-              await m.addColumn(profileTable, profileTable.dateOfBirth);
-            } catch (_) {}
-          }
-          if (from < 3) {
-            await m.createTable(tokensTable);
-            await m.createTable(trackingCacheTable);
-          }
-        },
-      );
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.createTable(interestedItemsTable);
+        try {
+          await m.addColumn(profileTable, profileTable.gender);
+          await m.addColumn(profileTable, profileTable.dateOfBirth);
+        } catch (_) {}
+      }
+      if (from < 3) {
+        await m.createTable(tokensTable);
+        await m.createTable(trackingCacheTable);
+      }
+      if (from < 4) {
+        try {
+          await m.addColumn(profileTable, profileTable.photoUrl);
+        } catch (_) {}
+      }
+    },
+  );
 
   Future<void> clearAllTables() async {
     await transaction(() async {

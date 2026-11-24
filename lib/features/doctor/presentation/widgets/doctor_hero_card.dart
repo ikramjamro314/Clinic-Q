@@ -40,7 +40,9 @@ class DoctorHeroCard extends StatelessWidget {
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(20),
-            child: doctor.photoUrl != null && doctor.photoUrl!.isNotEmpty
+            child: doctor.photoUrl != null &&
+                    doctor.photoUrl!.isNotEmpty &&
+                    !doctor.photoUrl!.contains('example.com')
                 ? Image.network(
                     doctor.photoUrl!,
                     width: 84,

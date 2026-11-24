@@ -103,7 +103,7 @@ class _WalkInEntryScreenState extends State<WalkInEntryScreen>
                           if (context.canPop()) {
                             context.pop();
                           } else {
-                            context.go(AppRoutes.roleSelection);
+                            context.go(AppRoutes.login);
                           }
                         },
                         icon: Container(

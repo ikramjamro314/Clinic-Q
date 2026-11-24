@@ -5,10 +5,16 @@ import '../../../../app/app_routes.dart';
 import '../../../../core/widgets/buttons/clinicq_button.dart';
 import '../../../../core/widgets/layout/clinicq_card.dart';
 import '../../../../core/widgets/inputs/clinicq_text_field.dart';
+import '../../../profile/presentation/profile_providers.dart';
 import '../auth_providers.dart';
 
 class ProfileDetailsScreen extends ConsumerStatefulWidget {
-  const ProfileDetailsScreen({key}) : super(key: key);
+  final bool isFromProfileTab;
+
+  const ProfileDetailsScreen({
+    super.key,
+    this.isFromProfileTab = false,
+  });
 
   @override
   ConsumerState<ProfileDetailsScreen> createState() => _ProfileDetailsScreenState();
@@ -23,11 +29,27 @@ class _ProfileDetailsScreenState extends ConsumerState<ProfileDetailsScreen> {
   @override
   void initState() {
     super.initState();
+    final currentUser = ref.read(authRepositoryProvider).getCurrentUser();
     final state = ref.read(authProfileSyncNotifierProvider);
-    _nameController = TextEditingController(text: state.name);
-    _emailController = TextEditingController(text: state.email);
+
+    final initialEmail = state.email.isNotEmpty
+        ? state.email
+        : (currentUser?.email ?? '');
+    final initialName = state.name.isNotEmpty
+        ? state.name
+        : '${currentUser?.firstName ?? ''} ${currentUser?.lastName ?? ''}'.trim();
+
+    _nameController = TextEditingController(text: initialName);
+    _emailController = TextEditingController(text: initialEmail);
     _phoneController = TextEditingController(text: state.phone);
     _dobController = TextEditingController(text: state.dateOfBirth);
+
+    if (initialEmail.isNotEmpty && state.email.isEmpty) {
+      ref.read(authProfileSyncNotifierProvider.notifier).updateEmail(initialEmail);
+    }
+    if (initialName.isNotEmpty && state.name.isEmpty) {
+      ref.read(authProfileSyncNotifierProvider.notifier).updateName(initialName);
+    }
 
     _nameController.addListener(() {
       ref.read(authProfileSyncNotifierProvider.notifier).updateName(_nameController.text);
@@ -80,10 +102,17 @@ class _ProfileDetailsScreenState extends ConsumerState<ProfileDetailsScreen> {
     if (!mounted) return;
 
     if (success) {
+      ref.invalidate(profileViewModelProvider);
+      await ref.read(profileViewModelProvider.notifier).fetchProfile();
+      if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Profile saved successfully!')),
       );
-      context.go(AppRoutes.home);
+
+      if (!widget.isFromProfileTab) {
+        context.go(AppRoutes.home);
+      }
     } else {
       final error = ref.read(authProfileSyncNotifierProvider).errorMessage;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -98,18 +127,23 @@ class _ProfileDetailsScreenState extends ConsumerState<ProfileDetailsScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      backgroundColor: theme.scaffoldBackgroundColor,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: context.canPop()
-            ? IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new_rounded),
-                onPressed: () => context.pop(),
-              )
-            : null,
-      ),
+      backgroundColor: widget.isFromProfileTab
+          ? Colors.transparent
+          : theme.scaffoldBackgroundColor,
+      appBar: widget.isFromProfileTab
+          ? null
+          : AppBar(
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              leading: context.canPop()
+                  ? IconButton(
+                      icon: const Icon(Icons.arrow_back_ios_new_rounded),
+                      onPressed: () => context.pop(),
+                    )
+                  : null,
+            ),
       body: SafeArea(
+        top: !widget.isFromProfileTab,
         child: LayoutBuilder(
           builder: (context, constraints) {
             return SingleChildScrollView(

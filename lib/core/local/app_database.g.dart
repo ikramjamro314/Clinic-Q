@@ -3033,6 +3033,17 @@ class $ProfileTableTable extends ProfileTable
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _photoUrlMeta = const VerificationMeta(
+    'photoUrl',
+  );
+  @override
+  late final GeneratedColumn<String> photoUrl = GeneratedColumn<String>(
+    'photo_url',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _cachedAtMeta = const VerificationMeta(
     'cachedAt',
   );
@@ -3057,6 +3068,7 @@ class $ProfileTableTable extends ProfileTable
     updatedAt,
     gender,
     dateOfBirth,
+    photoUrl,
     cachedAt,
   ];
   @override
@@ -3148,6 +3160,12 @@ class $ProfileTableTable extends ProfileTable
         ),
       );
     }
+    if (data.containsKey('photo_url')) {
+      context.handle(
+        _photoUrlMeta,
+        photoUrl.isAcceptableOrUnknown(data['photo_url']!, _photoUrlMeta),
+      );
+    }
     if (data.containsKey('cached_at')) {
       context.handle(
         _cachedAtMeta,
@@ -3209,6 +3227,10 @@ class $ProfileTableTable extends ProfileTable
         DriftSqlType.string,
         data['${effectivePrefix}date_of_birth'],
       ),
+      photoUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}photo_url'],
+      ),
       cachedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}cached_at'],
@@ -3235,6 +3257,7 @@ class ProfileTableData extends DataClass
   final String? updatedAt;
   final String? gender;
   final String? dateOfBirth;
+  final String? photoUrl;
   final DateTime cachedAt;
   const ProfileTableData({
     required this.id,
@@ -3248,6 +3271,7 @@ class ProfileTableData extends DataClass
     this.updatedAt,
     this.gender,
     this.dateOfBirth,
+    this.photoUrl,
     required this.cachedAt,
   });
   @override
@@ -3275,6 +3299,9 @@ class ProfileTableData extends DataClass
     }
     if (!nullToAbsent || dateOfBirth != null) {
       map['date_of_birth'] = Variable<String>(dateOfBirth);
+    }
+    if (!nullToAbsent || photoUrl != null) {
+      map['photo_url'] = Variable<String>(photoUrl);
     }
     map['cached_at'] = Variable<DateTime>(cachedAt);
     return map;
@@ -3305,6 +3332,9 @@ class ProfileTableData extends DataClass
       dateOfBirth: dateOfBirth == null && nullToAbsent
           ? const Value.absent()
           : Value(dateOfBirth),
+      photoUrl: photoUrl == null && nullToAbsent
+          ? const Value.absent()
+          : Value(photoUrl),
       cachedAt: Value(cachedAt),
     );
   }
@@ -3326,6 +3356,7 @@ class ProfileTableData extends DataClass
       updatedAt: serializer.fromJson<String?>(json['updatedAt']),
       gender: serializer.fromJson<String?>(json['gender']),
       dateOfBirth: serializer.fromJson<String?>(json['dateOfBirth']),
+      photoUrl: serializer.fromJson<String?>(json['photoUrl']),
       cachedAt: serializer.fromJson<DateTime>(json['cachedAt']),
     );
   }
@@ -3344,6 +3375,7 @@ class ProfileTableData extends DataClass
       'updatedAt': serializer.toJson<String?>(updatedAt),
       'gender': serializer.toJson<String?>(gender),
       'dateOfBirth': serializer.toJson<String?>(dateOfBirth),
+      'photoUrl': serializer.toJson<String?>(photoUrl),
       'cachedAt': serializer.toJson<DateTime>(cachedAt),
     };
   }
@@ -3360,6 +3392,7 @@ class ProfileTableData extends DataClass
     Value<String?> updatedAt = const Value.absent(),
     Value<String?> gender = const Value.absent(),
     Value<String?> dateOfBirth = const Value.absent(),
+    Value<String?> photoUrl = const Value.absent(),
     DateTime? cachedAt,
   }) => ProfileTableData(
     id: id ?? this.id,
@@ -3373,6 +3406,7 @@ class ProfileTableData extends DataClass
     updatedAt: updatedAt.present ? updatedAt.value : this.updatedAt,
     gender: gender.present ? gender.value : this.gender,
     dateOfBirth: dateOfBirth.present ? dateOfBirth.value : this.dateOfBirth,
+    photoUrl: photoUrl.present ? photoUrl.value : this.photoUrl,
     cachedAt: cachedAt ?? this.cachedAt,
   );
   ProfileTableData copyWithCompanion(ProfileTableCompanion data) {
@@ -3392,6 +3426,7 @@ class ProfileTableData extends DataClass
       dateOfBirth: data.dateOfBirth.present
           ? data.dateOfBirth.value
           : this.dateOfBirth,
+      photoUrl: data.photoUrl.present ? data.photoUrl.value : this.photoUrl,
       cachedAt: data.cachedAt.present ? data.cachedAt.value : this.cachedAt,
     );
   }
@@ -3410,6 +3445,7 @@ class ProfileTableData extends DataClass
           ..write('updatedAt: $updatedAt, ')
           ..write('gender: $gender, ')
           ..write('dateOfBirth: $dateOfBirth, ')
+          ..write('photoUrl: $photoUrl, ')
           ..write('cachedAt: $cachedAt')
           ..write(')'))
         .toString();
@@ -3428,6 +3464,7 @@ class ProfileTableData extends DataClass
     updatedAt,
     gender,
     dateOfBirth,
+    photoUrl,
     cachedAt,
   );
   @override
@@ -3445,6 +3482,7 @@ class ProfileTableData extends DataClass
           other.updatedAt == this.updatedAt &&
           other.gender == this.gender &&
           other.dateOfBirth == this.dateOfBirth &&
+          other.photoUrl == this.photoUrl &&
           other.cachedAt == this.cachedAt);
 }
 
@@ -3460,6 +3498,7 @@ class ProfileTableCompanion extends UpdateCompanion<ProfileTableData> {
   final Value<String?> updatedAt;
   final Value<String?> gender;
   final Value<String?> dateOfBirth;
+  final Value<String?> photoUrl;
   final Value<DateTime> cachedAt;
   final Value<int> rowid;
   const ProfileTableCompanion({
@@ -3474,6 +3513,7 @@ class ProfileTableCompanion extends UpdateCompanion<ProfileTableData> {
     this.updatedAt = const Value.absent(),
     this.gender = const Value.absent(),
     this.dateOfBirth = const Value.absent(),
+    this.photoUrl = const Value.absent(),
     this.cachedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -3489,6 +3529,7 @@ class ProfileTableCompanion extends UpdateCompanion<ProfileTableData> {
     this.updatedAt = const Value.absent(),
     this.gender = const Value.absent(),
     this.dateOfBirth = const Value.absent(),
+    this.photoUrl = const Value.absent(),
     required DateTime cachedAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -3508,6 +3549,7 @@ class ProfileTableCompanion extends UpdateCompanion<ProfileTableData> {
     Expression<String>? updatedAt,
     Expression<String>? gender,
     Expression<String>? dateOfBirth,
+    Expression<String>? photoUrl,
     Expression<DateTime>? cachedAt,
     Expression<int>? rowid,
   }) {
@@ -3523,6 +3565,7 @@ class ProfileTableCompanion extends UpdateCompanion<ProfileTableData> {
       if (updatedAt != null) 'updated_at': updatedAt,
       if (gender != null) 'gender': gender,
       if (dateOfBirth != null) 'date_of_birth': dateOfBirth,
+      if (photoUrl != null) 'photo_url': photoUrl,
       if (cachedAt != null) 'cached_at': cachedAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -3540,6 +3583,7 @@ class ProfileTableCompanion extends UpdateCompanion<ProfileTableData> {
     Value<String?>? updatedAt,
     Value<String?>? gender,
     Value<String?>? dateOfBirth,
+    Value<String?>? photoUrl,
     Value<DateTime>? cachedAt,
     Value<int>? rowid,
   }) {
@@ -3555,6 +3599,7 @@ class ProfileTableCompanion extends UpdateCompanion<ProfileTableData> {
       updatedAt: updatedAt ?? this.updatedAt,
       gender: gender ?? this.gender,
       dateOfBirth: dateOfBirth ?? this.dateOfBirth,
+      photoUrl: photoUrl ?? this.photoUrl,
       cachedAt: cachedAt ?? this.cachedAt,
       rowid: rowid ?? this.rowid,
     );
@@ -3596,6 +3641,9 @@ class ProfileTableCompanion extends UpdateCompanion<ProfileTableData> {
     if (dateOfBirth.present) {
       map['date_of_birth'] = Variable<String>(dateOfBirth.value);
     }
+    if (photoUrl.present) {
+      map['photo_url'] = Variable<String>(photoUrl.value);
+    }
     if (cachedAt.present) {
       map['cached_at'] = Variable<DateTime>(cachedAt.value);
     }
@@ -3619,6 +3667,7 @@ class ProfileTableCompanion extends UpdateCompanion<ProfileTableData> {
           ..write('updatedAt: $updatedAt, ')
           ..write('gender: $gender, ')
           ..write('dateOfBirth: $dateOfBirth, ')
+          ..write('photoUrl: $photoUrl, ')
           ..write('cachedAt: $cachedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -6375,6 +6424,7 @@ typedef $$ProfileTableTableCreateCompanionBuilder =
       Value<String?> updatedAt,
       Value<String?> gender,
       Value<String?> dateOfBirth,
+      Value<String?> photoUrl,
       required DateTime cachedAt,
       Value<int> rowid,
     });
@@ -6391,6 +6441,7 @@ typedef $$ProfileTableTableUpdateCompanionBuilder =
       Value<String?> updatedAt,
       Value<String?> gender,
       Value<String?> dateOfBirth,
+      Value<String?> photoUrl,
       Value<DateTime> cachedAt,
       Value<int> rowid,
     });
@@ -6456,6 +6507,11 @@ class $$ProfileTableTableFilterComposer
 
   ColumnFilters<String> get dateOfBirth => $composableBuilder(
     column: $table.dateOfBirth,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get photoUrl => $composableBuilder(
+    column: $table.photoUrl,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6529,6 +6585,11 @@ class $$ProfileTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get photoUrl => $composableBuilder(
+    column: $table.photoUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get cachedAt => $composableBuilder(
     column: $table.cachedAt,
     builder: (column) => ColumnOrderings(column),
@@ -6581,6 +6642,9 @@ class $$ProfileTableTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get photoUrl =>
+      $composableBuilder(column: $table.photoUrl, builder: (column) => column);
+
   GeneratedColumn<DateTime> get cachedAt =>
       $composableBuilder(column: $table.cachedAt, builder: (column) => column);
 }
@@ -6627,6 +6691,7 @@ class $$ProfileTableTableTableManager
                 Value<String?> updatedAt = const Value.absent(),
                 Value<String?> gender = const Value.absent(),
                 Value<String?> dateOfBirth = const Value.absent(),
+                Value<String?> photoUrl = const Value.absent(),
                 Value<DateTime> cachedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ProfileTableCompanion(
@@ -6641,6 +6706,7 @@ class $$ProfileTableTableTableManager
                 updatedAt: updatedAt,
                 gender: gender,
                 dateOfBirth: dateOfBirth,
+                photoUrl: photoUrl,
                 cachedAt: cachedAt,
                 rowid: rowid,
               ),
@@ -6657,6 +6723,7 @@ class $$ProfileTableTableTableManager
                 Value<String?> updatedAt = const Value.absent(),
                 Value<String?> gender = const Value.absent(),
                 Value<String?> dateOfBirth = const Value.absent(),
+                Value<String?> photoUrl = const Value.absent(),
                 required DateTime cachedAt,
                 Value<int> rowid = const Value.absent(),
               }) => ProfileTableCompanion.insert(
@@ -6671,6 +6738,7 @@ class $$ProfileTableTableTableManager
                 updatedAt: updatedAt,
                 gender: gender,
                 dateOfBirth: dateOfBirth,
+                photoUrl: photoUrl,
                 cachedAt: cachedAt,
                 rowid: rowid,
               ),

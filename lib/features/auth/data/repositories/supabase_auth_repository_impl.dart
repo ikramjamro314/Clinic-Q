@@ -1,4 +1,6 @@
+import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 import 'package:dio/dio.dart';
@@ -24,7 +26,12 @@ class SupabaseAuthRepositoryImpl implements AuthRepository {
   final ProfileLocalDataSource _localDataSource;
   final AppDatabase _db;
 
-  SupabaseAuthRepositoryImpl(this._service, this._dio, this._localDataSource, this._db);
+  SupabaseAuthRepositoryImpl(
+    this._service,
+    this._dio,
+    this._localDataSource,
+    this._db,
+  );
 
   // ── Sign in ───────────────────────────────────────────────────────────────
 
@@ -90,9 +97,9 @@ class SupabaseAuthRepositoryImpl implements AuthRepository {
       return _toUserModel(supaUser, supaUser.email ?? email);
     } on WeakPasswordException {
       rethrow;
-    } on AuthException {
-      rethrow;
     } on NetworkException {
+      rethrow;
+    } on AuthException {
       rethrow;
     } catch (e, stack) {
       debugPrint(
@@ -161,6 +168,48 @@ class SupabaseAuthRepositoryImpl implements AuthRepository {
     }
   }
 
+  // ── Password Recovery ─────────────────────────────────────────────────────
+
+  @override
+  Future<void> sendPasswordResetOtp({required String email}) async {
+    debugPrint('>>> REPO.sendPasswordResetOtp() called for: $email');
+    try {
+      await _service.sendPasswordResetOtp(email: email);
+    } on AuthException {
+      rethrow;
+    } catch (e, stack) {
+      debugPrint(
+        'SupabaseAuthRepositoryImpl.sendPasswordResetOtp unexpected error: $e\n$stack',
+      );
+      throw AuthException('Could not send password reset code. Please try again.');
+    }
+  }
+
+  @override
+  Future<void> resetPasswordWithOtp({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) async {
+    debugPrint('>>> REPO.resetPasswordWithOtp() called for: $email');
+    try {
+      await _service.resetPasswordWithOtp(
+        email: email,
+        code: code,
+        newPassword: newPassword,
+      );
+      await _localDataSource.clearCache();
+      await _clearLocalSession();
+    } on AuthException {
+      rethrow;
+    } catch (e, stack) {
+      debugPrint(
+        'SupabaseAuthRepositoryImpl.resetPasswordWithOtp unexpected error: $e\n$stack',
+      );
+      throw AuthException('Could not reset password. Please try again.');
+    }
+  }
+
   // ── Sign out ──────────────────────────────────────────────────────────────
 
   @override
@@ -207,6 +256,7 @@ class SupabaseAuthRepositoryImpl implements AuthRepository {
     required String dob,
     required String email,
     required String userId,
+    String? photoUrl,
   }) async {
     try {
       final response = await _dio.patch(
@@ -218,6 +268,11 @@ class SupabaseAuthRepositoryImpl implements AuthRepository {
           'dob': dob,
           'email': email,
           'userId': userId,
+          if (photoUrl != null && photoUrl.isNotEmpty) ...{
+            'photoUrl': photoUrl,
+            'photo_url': photoUrl,
+            'avatarUrl': photoUrl,
+          },
         },
       );
 
@@ -240,6 +295,7 @@ class SupabaseAuthRepositoryImpl implements AuthRepository {
           updatedAt: d.Value(networkProfile.updatedAt),
           gender: d.Value(gender),
           dateOfBirth: d.Value(dob),
+          photoUrl: d.Value(networkProfile.photoUrl ?? photoUrl),
           cachedAt: d.Value(DateTime.now()),
         ),
       );
@@ -256,6 +312,103 @@ class SupabaseAuthRepositoryImpl implements AuthRepository {
         debugPrint('>>> createOrUpdateProfile unexpected error: $error');
       }
       throw mapErrorToException(error);
+    }
+  }
+
+  @override
+  Future<String> uploadProfilePicture({
+    required String patientId,
+    required File imageFile,
+  }) async {
+    try {
+      // 1. Upload to Supabase Storage inside the "patient" directory with patient ID
+      final bucketName = dotenv.env['SUPABASE_AVATARS_BUCKET'] ?? 'smartq';
+      final fileName = 'avatar_${DateTime.now().millisecondsSinceEpoch}.jpg';
+      final storagePath = 'patient/$patientId/$fileName';
+
+      final fileBytes = await imageFile.readAsBytes();
+      await _service.client.storage
+          .from(bucketName)
+          .uploadBinary(
+            storagePath,
+            fileBytes,
+            fileOptions: const sb.FileOptions(
+              upsert: true,
+              contentType: 'image/jpeg',
+              cacheControl: '3600',
+            ),
+          );
+
+      final publicUrl = _service.client.storage
+          .from(bucketName)
+          .getPublicUrl(storagePath);
+      debugPrint('[AuthRepo] Supabase photo uploaded successfully: $publicUrl');
+
+      // 2. Update Supabase user metadata with avatar_url
+      await _service.updateUserMetadata({
+        'avatar_url': publicUrl,
+        'photo_url': publicUrl,
+      });
+
+      // 3. Update remote profile backend API
+      try {
+        await _dio.patch(
+          '/api/patient/profile',
+          data: {
+            'photoUrl': publicUrl,
+            'photo_url': publicUrl,
+            'avatarUrl': publicUrl,
+          },
+        );
+      } catch (e) {
+        debugPrint('[AuthRepo] Backend profile patch note: $e');
+      }
+
+      // 4. Load from remote source to local cache data as requested:
+      try {
+        await getProfile();
+      } catch (e) {
+        debugPrint('[AuthRepo] Refreshing profile after upload error: $e');
+      }
+
+      // Also ensure local Drift database row explicitly has this photoUrl
+      final cachedRow = await _localDataSource.getCachedProfile();
+      if (cachedRow != null) {
+        await _localDataSource.upsertProfile(
+          cachedRow
+              .toCompanion(true)
+              .copyWith(
+                photoUrl: d.Value(publicUrl),
+                cachedAt: d.Value(DateTime.now()),
+              ),
+        );
+      }
+
+      return publicUrl;
+    } on SocketException catch (e) {
+      debugPrint('[AuthRepo] uploadProfilePicture SocketException: $e');
+      throw const core_ex.NetworkException(
+        'No internet connection. Please check your network and try again.',
+      );
+    } on sb.StorageException catch (e) {
+      debugPrint(
+        '[AuthRepo] uploadProfilePicture Supabase StorageException: ${e.message}',
+      );
+      throw core_ex.ServerException('Storage error: ${e.message}');
+    } catch (e) {
+      debugPrint('[AuthRepo] uploadProfilePicture error: $e');
+      final msg = e.toString().toLowerCase();
+      if (msg.contains('socket') ||
+          msg.contains('failed host lookup') ||
+          msg.contains('connection') ||
+          msg.contains('network')) {
+        throw const core_ex.NetworkException(
+          'No internet connection. Please check your network and try again.',
+        );
+      }
+      throw core_ex.ServerException(
+        'Failed to upload profile photo: ${e.toString().replaceAll("Exception: ", "")}',
+      );
     }
   }
 
@@ -287,13 +440,6 @@ class SupabaseAuthRepositoryImpl implements AuthRepository {
     }
   }
 
-  bool _isCacheValid(DateTime? cachedAt) {
-    if (cachedAt == null) return false;
-    final now = DateTime.now();
-    final difference = now.difference(cachedAt);
-    return difference.inHours < 24;
-  }
-
   @override
   Future<UserProfile> getProfile() async {
     final currentUser = getCurrentUser();
@@ -318,28 +464,39 @@ class SupabaseAuthRepositoryImpl implements AuthRepository {
         rawData as Map<String, dynamic>,
       );
 
+      final supaAvatar =
+          _service.currentUser?.userMetadata?['avatar_url'] as String? ??
+          _service.currentUser?.userMetadata?['photo_url'] as String?;
+      final effectivePhotoUrl =
+          (networkProfile.photoUrl != null &&
+              networkProfile.photoUrl!.isNotEmpty)
+          ? networkProfile.photoUrl
+          : (supaAvatar ?? cachedRow?.photoUrl);
+      final finalProfile = networkProfile.copyWith(photoUrl: effectivePhotoUrl);
+
       // Cache profile locally in Drift
       await _localDataSource.upsertProfile(
         ProfileTableCompanion(
-          id: d.Value(networkProfile.id),
-          name: d.Value(networkProfile.name),
-          role: d.Value(networkProfile.role),
-          email: d.Value(networkProfile.email),
-          phone: d.Value(networkProfile.phone),
-          isAccountVerified: d.Value(networkProfile.isAccountVerified),
-          clinicId: d.Value(networkProfile.clinicId),
-          createdAt: d.Value(networkProfile.createdAt),
-          updatedAt: d.Value(networkProfile.updatedAt),
-          gender: d.Value(networkProfile.gender),
-          dateOfBirth: d.Value(networkProfile.dateOfBirth),
+          id: d.Value(finalProfile.id),
+          name: d.Value(finalProfile.name),
+          role: d.Value(finalProfile.role),
+          email: d.Value(finalProfile.email),
+          phone: d.Value(finalProfile.phone),
+          isAccountVerified: d.Value(finalProfile.isAccountVerified),
+          clinicId: d.Value(finalProfile.clinicId),
+          createdAt: d.Value(finalProfile.createdAt),
+          updatedAt: d.Value(finalProfile.updatedAt),
+          gender: d.Value(finalProfile.gender),
+          dateOfBirth: d.Value(finalProfile.dateOfBirth),
+          photoUrl: d.Value(finalProfile.photoUrl),
           cachedAt: d.Value(DateTime.now()),
         ),
       );
 
       debugPrint(
-        '[ProfileRepository] Fetched from NETWORK for ${networkProfile.email} — success',
+        '[ProfileRepository] Fetched from NETWORK for ${finalProfile.email} — success',
       );
-      return networkProfile;
+      return finalProfile;
     } catch (error) {
       final appEx = mapErrorToException(error);
       debugPrint(
@@ -370,6 +527,7 @@ class SupabaseAuthRepositoryImpl implements AuthRepository {
           updatedAt: freshCachedRow.updatedAt,
           gender: freshCachedRow.gender,
           dateOfBirth: freshCachedRow.dateOfBirth,
+          photoUrl: freshCachedRow.photoUrl,
           isFromCache: true,
           cacheError: appEx.message,
         );

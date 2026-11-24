@@ -9,6 +9,16 @@ class SupabaseAuthService {
 
   SupabaseAuthService(this._client);
 
+  sb.SupabaseClient get client => _client;
+
+  Future<void> updateUserMetadata(Map<String, dynamic> data) async {
+    try {
+      await _auth.updateUser(sb.UserAttributes(data: data));
+    } catch (e) {
+      debugPrint('[SupabaseAuthService] updateUserMetadata error: $e');
+    }
+  }
+
   sb.GoTrueClient get _auth => _client.auth;
 
   bool get isSignedIn => _auth.currentSession != null;
@@ -44,9 +54,11 @@ class SupabaseAuthService {
       // Ensure patient role is saved in user metadata
       if (user.userMetadata?['role'] == null) {
         try {
-          final updated = await _auth.updateUser(
-            sb.UserAttributes(data: {'role': 'patient'}),
-          );
+          final updated = await _auth
+              .updateUser(
+                sb.UserAttributes(data: {'role': 'patient'}),
+              )
+              .timeout(const Duration(seconds: 5));
           return updated.user ?? user;
         } catch (e) {
           debugPrint('>>> Failed to set role metadata on email user: $e');
@@ -142,27 +154,96 @@ class SupabaseAuthService {
     }
   }
 
+  // ---- PASSWORD RECOVERY --------------------------------------------------
+
+  Future<void> sendPasswordResetOtp({required String email}) async {
+    final trimmed = email.trim().toLowerCase();
+    if (trimmed.isEmpty) {
+      throw ValidationException('Email address cannot be empty.');
+    }
+    try {
+      await _auth.resetPasswordForEmail(trimmed);
+    } on sb.AuthException catch (e) {
+      throw AuthException(_cleanMessage(e.message));
+    } catch (e) {
+      throw _mapGenericError(e);
+    }
+  }
+
+  Future<void> resetPasswordWithOtp({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) async {
+    final trimmedEmail = email.trim().toLowerCase();
+    final trimmedCode = code.trim();
+    if (trimmedCode.isEmpty) {
+      throw ValidationException('Recovery code cannot be empty.');
+    }
+    if (trimmedCode.length != 6) {
+      throw ValidationException('Recovery code must be exactly 6 digits.');
+    }
+    if (newPassword.length < 6) {
+      throw ValidationException('Password must be at least 6 characters.');
+    }
+
+    try {
+      final response = await _auth.verifyOTP(
+        email: trimmedEmail,
+        token: trimmedCode,
+        type: sb.OtpType.recovery,
+      );
+
+      if (response.session == null) {
+        throw OtpVerificationException(
+          'Invalid or expired recovery code. Please try again.',
+        );
+      }
+
+      await _auth.updateUser(
+        sb.UserAttributes(password: newPassword),
+      );
+
+      // Sign out the recovery session so user can log in freshly
+      await _auth.signOut();
+    } on sb.AuthException catch (e) {
+      throw AuthException(_cleanMessage(e.message));
+    } on OtpVerificationException {
+      rethrow;
+    } on ValidationException {
+      rethrow;
+    } catch (e) {
+      throw _mapGenericError(e);
+    }
+  }
+
   // ---- OAUTH (GOOGLE) -----------------------------------------------------
 
   Future<sb.User> signInWithGoogle() async {
     debugPrint('>>> ATTEMPTING NATIVE GOOGLE SIGN IN');
     try {
       final googleAccount = await gsi.GoogleSignIn.instance.authenticate();
-
-      final googleAuthorization = await googleAccount.authorizationClient
-          .authorizationForScopes(['email', 'profile']);
       final idToken = googleAccount.authentication.idToken;
-      final accessToken = googleAuthorization?.accessToken;
+
+      debugPrint(
+        '>>> GOOGLE AUTHENTICATE COMPLETED: idToken present = ',
+      );
 
       if (idToken == null) {
         throw AuthException('Google sign-in did not return an ID token.');
       }
 
-      final response = await _auth.signInWithIdToken(
-        provider: sb.OAuthProvider.google,
-        idToken: idToken,
-        accessToken: accessToken,
-      );
+      final response = await _auth
+          .signInWithIdToken(
+            provider: sb.OAuthProvider.google,
+            idToken: idToken,
+          )
+          .timeout(
+            const Duration(seconds: 15),
+            onTimeout: () => throw AuthException(
+              'Sign-in timed out connecting to authentication service. Please check your internet connection.',
+            ),
+          );
 
       final user = response.user;
       if (user == null) {

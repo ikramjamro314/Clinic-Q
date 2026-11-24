@@ -13,6 +13,9 @@ class UserProfile extends Equatable {
 
   final String? gender;
   final String? dateOfBirth;
+  final String? photoUrl;
+
+  String? get avatarUrl => photoUrl;
 
   // Cache-aside status fields
   final bool isFromCache;
@@ -30,6 +33,7 @@ class UserProfile extends Equatable {
     this.updatedAt,
     this.gender,
     this.dateOfBirth,
+    this.photoUrl,
     this.isFromCache = false,
     this.cacheError,
   });
@@ -46,6 +50,7 @@ class UserProfile extends Equatable {
     String? updatedAt,
     String? gender,
     String? dateOfBirth,
+    String? photoUrl,
     bool? isFromCache,
     String? cacheError,
   }) {
@@ -61,6 +66,7 @@ class UserProfile extends Equatable {
       updatedAt: updatedAt ?? this.updatedAt,
       gender: gender ?? this.gender,
       dateOfBirth: dateOfBirth ?? this.dateOfBirth,
+      photoUrl: photoUrl ?? this.photoUrl,
       isFromCache: isFromCache ?? this.isFromCache,
       cacheError: cacheError ?? this.cacheError,
     );
@@ -79,6 +85,7 @@ class UserProfile extends Equatable {
         updatedAt,
         gender,
         dateOfBirth,
+        photoUrl,
         isFromCache,
         cacheError,
       ];

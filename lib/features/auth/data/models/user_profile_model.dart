@@ -13,6 +13,7 @@ class UserProfileModel extends UserProfile {
     super.updatedAt,
     super.gender,
     super.dateOfBirth,
+    super.photoUrl,
   });
 
   factory UserProfileModel.fromJson(Map<String, dynamic> json) {
@@ -27,7 +28,12 @@ class UserProfileModel extends UserProfile {
       createdAt: json['createdAt'] as String?,
       updatedAt: json['updatedAt'] as String?,
       gender: json['gender'] as String?,
-      dateOfBirth: json['dob'] as String?,
+      dateOfBirth: json['dob'] as String? ?? json['dateOfBirth'] as String?,
+      photoUrl: json['photoUrl'] as String? ??
+          json['photo_url'] as String? ??
+          json['avatarUrl'] as String? ??
+          json['avatar_url'] as String? ??
+          json['imageUrl'] as String?,
     );
   }
 
@@ -44,6 +50,7 @@ class UserProfileModel extends UserProfile {
       'updatedAt': updatedAt,
       'gender': gender,
       'dateOfBirth': dateOfBirth,
+      'photoUrl': photoUrl,
     };
   }
 }

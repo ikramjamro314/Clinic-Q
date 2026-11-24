@@ -244,12 +244,11 @@ class _AppointmentHistoryCard extends ConsumerWidget {
             color: Colors.transparent,
             child: InkWell(
               borderRadius: BorderRadius.circular(20),
-              onTap: () {
-                if (isActive) {
-                  // Direct to Live Tracking screen
-                  context.push('/tracking/${token.id}');
-                }
-              },
+              onTap: isCompleted
+                  ? () => context.push('/tracking/${token.id}/completed')
+                  : (isActive
+                        ? () => context.push('/tracking/${token.id}')
+                        : null),
               child: Padding(
                 padding: const EdgeInsets.all(20),
                 child: Column(
@@ -372,7 +371,53 @@ class _AppointmentHistoryCard extends ConsumerWidget {
                         ),
                       ],
                     ),
-                    if (isActive) ...[
+                    if (isCompleted) ...[
+                      const SizedBox(height: 14),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 10,
+                          horizontal: 14,
+                        ),
+                        decoration: BoxDecoration(
+                          color: ClinicQColors.tokenCompleted.withValues(
+                            alpha: 0.08,
+                          ),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: ClinicQColors.tokenCompleted.withValues(
+                              alpha: 0.25,
+                            ),
+                            width: 1,
+                          ),
+                        ),
+                        child: const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.star_rounded,
+                              color: ClinicQColors.tokenCompleted,
+                              size: 18,
+                            ),
+                            SizedBox(width: 8),
+                            Text(
+                              'View Completion & Rating',
+                              style: TextStyle(
+                                color: ClinicQColors.tokenCompleted,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            Spacer(),
+                            Icon(
+                              Icons.arrow_forward_ios_rounded,
+                              color: ClinicQColors.tokenCompleted,
+                              size: 12,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ] else if (isActive) ...[
                       const SizedBox(height: 14),
                       Container(
                         width: double.infinity,

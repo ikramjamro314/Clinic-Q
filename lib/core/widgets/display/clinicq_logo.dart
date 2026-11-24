@@ -18,56 +18,11 @@ class ClinicQLogo extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
-    final computedBorderRadius = size * 0.25;
-    final computedFontSize = size * 0.58;
-    final computedBadgePosition = size * 0.12;
-    final computedBadgePadding = size * 0.013;
-    final computedIconSize = size * 0.16;
-
-    final logoCard = Container(
+    final logoWidget = Image.asset(
+      'assets/images/clinicq_logo.png',
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        gradient: ClinicQColors.gradientPrimary,
-        borderRadius: BorderRadius.circular(computedBorderRadius),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.06),
-            blurRadius: size * 0.18,
-            offset: Offset(0, size * 0.09),
-          ),
-        ],
-      ),
-      alignment: Alignment.center,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Text(
-            'Q',
-            style: TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w900,
-              fontSize: computedFontSize,
-            ),
-          ),
-          Positioned(
-            bottom: computedBadgePosition,
-            right: computedBadgePosition,
-            child: Container(
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-              ),
-              padding: EdgeInsets.all(computedBadgePadding.clamp(1.0, 3.0)),
-              child: Icon(
-                Icons.add_circle,
-                color: ClinicQColors.primaryTeal,
-                size: computedIconSize,
-              ),
-            ),
-          ),
-        ],
-      ),
+      fit: BoxFit.contain,
     );
 
     if (showText) {
@@ -77,7 +32,7 @@ class ClinicQLogo extends StatelessWidget {
       return Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          logoCard,
+          logoWidget,
           SizedBox(height: size * 0.13),
           Text(
             'ClinicQ',
@@ -91,6 +46,6 @@ class ClinicQLogo extends StatelessWidget {
       );
     }
 
-    return logoCard;
+    return logoWidget;
   }
 }

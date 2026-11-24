@@ -166,8 +166,8 @@ class _ClinicMarketingScreenState extends State<ClinicMarketingScreen>
     }
   }
 
-  void _navigateToRoleSelection() {
-    context.go(AppRoutes.roleSelection);
+  void _navigateToSignUp() {
+    context.go(AppRoutes.login);
   }
 
   @override
@@ -205,7 +205,7 @@ class _ClinicMarketingScreenState extends State<ClinicMarketingScreen>
                         child: FadeTransition(
                           opacity: _skipFade,
                           child: TextButton(
-                            onPressed: _navigateToRoleSelection,
+                            onPressed: _navigateToSignUp,
                             style: TextButton.styleFrom(
                               backgroundColor: Colors.white.withOpacity(0.2),
                               shape: const StadiumBorder(),
@@ -474,7 +474,7 @@ class _ClinicMarketingScreenState extends State<ClinicMarketingScreen>
                   // Continue as Patient secondary button
                   Center(
                     child: TextButton(
-                      onPressed: _navigateToRoleSelection,
+                      onPressed: _navigateToSignUp,
                       style: TextButton.styleFrom(
                         padding: EdgeInsets.symmetric(
                           horizontal: 24 * scale,

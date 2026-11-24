@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../../../app/theme/clinic_q_colors.dart';
 
 class ProfileMenuItem extends StatelessWidget {
   const ProfileMenuItem({
@@ -12,6 +11,7 @@ class ProfileMenuItem extends StatelessWidget {
     this.textColor,
     this.showChevron = true,
     this.trailing,
+    this.useIconContainer = false,
   });
 
   final IconData icon;
@@ -22,34 +22,42 @@ class ProfileMenuItem extends StatelessWidget {
   final Color? textColor;
   final bool showChevron;
   final Widget? trailing;
+  final bool useIconContainer;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final effectiveIconColor = iconColor ?? const Color(0xFF1E293B);
+    final effectiveTextColor = textColor ?? const Color(0xFF0F172A);
 
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 14.0),
+          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 15.0),
           child: Row(
             children: [
-              // Icon wrapper with clean rounded container
-              Container(
-                padding: const EdgeInsets.all(8.0),
-                decoration: BoxDecoration(
-                  color: (iconColor ?? ClinicQColors.primaryTeal).withOpacity(
-                    0.08,
+              if (useIconContainer)
+                Container(
+                  padding: const EdgeInsets.all(8.0),
+                  decoration: BoxDecoration(
+                    color: effectiveIconColor.withValues(alpha: 0.08),
+                    shape: BoxShape.circle,
                   ),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
+                  child: Icon(
+                    icon,
+                    color: effectiveIconColor,
+                    size: 20,
+                  ),
+                )
+              else
+                Icon(
                   icon,
-                  color: iconColor ?? ClinicQColors.primaryTeal,
-                  size: 20,
+                  color: effectiveIconColor,
+                  size: 21,
                 ),
-              ),
               const SizedBox(width: 14),
               // Title and Subtitle
               Expanded(
@@ -59,19 +67,20 @@ class ProfileMenuItem extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: theme.textTheme.bodyLarge?.copyWith(
+                      style: theme.textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: textColor ?? ClinicQColors.textPrimary,
-                        fontSize: 15,
+                        color: effectiveTextColor,
+                        fontSize: 14.5,
                       ),
                     ),
                     if (subtitle != null) ...[
                       const SizedBox(height: 2),
                       Text(
                         subtitle!,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: ClinicQColors.textSecondary,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: const Color(0xFF64748B),
                           fontSize: 12,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ],
@@ -81,10 +90,12 @@ class ProfileMenuItem extends StatelessWidget {
               if (trailing != null)
                 trailing!
               else if (showChevron)
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  color: ClinicQColors.textTertiary,
-                  size: 20,
+                Icon(
+                  Icons.arrow_forward_rounded,
+                  color: textColor != null
+                      ? textColor!.withValues(alpha: 0.6)
+                      : const Color(0xFF94A3B8),
+                  size: 16,
                 ),
             ],
           ),

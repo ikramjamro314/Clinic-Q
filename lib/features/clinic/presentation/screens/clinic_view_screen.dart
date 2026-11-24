@@ -297,30 +297,31 @@ class ClinicViewScreen extends ConsumerWidget {
                               clinic.openingHours,
                             ),
                             const SizedBox(height: 12),
-                            GestureDetector(
-                              onTap: () async {
-                                final uri = Uri.parse('tel:${clinic.phone}');
-                                if (await canLaunchUrl(uri)) {
-                                  await launchUrl(uri);
-                                }
-                              },
-                              child: Row(
-                                children: [
-                                  const Icon(
-                                    Icons.phone_outlined,
-                                    size: 20,
-                                    color: ClinicQColors.textSecondary,
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Text(
-                                    clinic.phone,
-                                    style: const TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w600,
-                                      color: ClinicQColors.textLink,
+                            InkWell(
+                              onTap: () =>
+                                  _launchPhoneDialer(context, clinic.phone),
+                              borderRadius: BorderRadius.circular(8),
+                              child: Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 4),
+                                child: Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.phone_outlined,
+                                      size: 20,
+                                      color: ClinicQColors.primaryTeal,
                                     ),
-                                  ),
-                                ],
+                                    const SizedBox(width: 12),
+                                    Text(
+                                      clinic.phone,
+                                      style: const TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600,
+                                        color: ClinicQColors.textLink,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ],
@@ -433,6 +434,40 @@ class ClinicViewScreen extends ConsumerWidget {
         },
       ),
     );
+  }
+
+  Future<void> _launchPhoneDialer(
+      BuildContext context, String phoneNumber) async {
+    final cleanNumber = phoneNumber.replaceAll(RegExp(r'[^0-9+]'), '');
+    final uri = Uri(scheme: 'tel', path: cleanNumber);
+    try {
+      if (await canLaunchUrl(uri)) {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      } else {
+        final fallback = await launchUrl(uri);
+        if (!fallback && context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Could not open phone dialer for $phoneNumber'),
+              backgroundColor: ClinicQColors.tokenMissed,
+              behavior: SnackBarBehavior.floating,
+              margin: const EdgeInsets.all(16),
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Could not open phone dialer: $e'),
+            backgroundColor: ClinicQColors.tokenMissed,
+            behavior: SnackBarBehavior.floating,
+            margin: const EdgeInsets.all(16),
+          ),
+        );
+      }
+    }
   }
 
   Widget _buildInfoRow(IconData icon, String text) {

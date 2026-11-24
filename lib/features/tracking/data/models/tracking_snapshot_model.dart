@@ -27,33 +27,71 @@ class TrackingSnapshotModel extends TrackingSnapshot {
   factory TrackingSnapshotModel.fromJson(Map<String, dynamic> json, String defaultTokenId) {
     final id = json['tokenId'] as String? ?? json['id'] as String? ?? defaultTokenId;
 
+    final qPos = (json['queuePosition'] is Map<String, dynamic>)
+        ? json['queuePosition'] as Map<String, dynamic>
+        : (json['queue_position'] is Map<String, dynamic>
+            ? json['queue_position'] as Map<String, dynamic>
+            : null);
+
     final currentToken = json['currentTokenNumber'] as int? ??
         json['currentlyServing'] as int? ??
+        json['current_token_number'] as int? ??
+        qPos?['currentTokenServing'] as int? ??
+        qPos?['current_token_serving'] as int? ??
+        qPos?['currentTokenNumber'] as int? ??
+        qPos?['currentToken'] as int? ??
         0;
     final yourToken = json['yourTokenNumber'] as int? ??
         json['tokenNumber'] as int? ??
+        json['token_number'] as int? ??
+        qPos?['yourTokenNumber'] as int? ??
+        qPos?['your_token_number'] as int? ??
         0;
     final patientsAhead = json['patientsAheadCount'] as int? ??
         json['tokensAhead'] as int? ??
+        json['patientsAhead'] as int? ??
+        json['patients_ahead'] as int? ??
+        qPos?['patientsAhead'] as int? ??
+        qPos?['patientsAheadCount'] as int? ??
         0;
 
     final queueStatus = json['queueStatus'] as String? ??
-        json['queue_status'] as String?;
-    final isQueueActive = json['isQueueActive'] as bool? ?? false;
+        json['queue_status'] as String? ??
+        qPos?['queueStatus'] as String? ??
+        qPos?['queue_status'] as String?;
+
     final isQueuePaused = (json['isQueuePaused'] as bool? ?? false) ||
         (queueStatus != null && queueStatus.toUpperCase() == 'PAUSED') ||
         json['status'] == 'paused' ||
         json['isPaused'] == true;
+
+    final statusVal =
+        json['status'] as String? ?? (isQueuePaused ? 'paused' : 'waiting');
+
+    final isQueueActive = (json['isQueueActive'] as bool?) ??
+        (json['is_queue_active'] as bool?) ??
+        (currentToken > 0) ||
+        (statusVal.toLowerCase() == 'serving' ||
+            statusVal.toLowerCase() == 'in_progress' ||
+            statusVal.toLowerCase() == 'called' ||
+            queueStatus?.toUpperCase() == 'ACTIVE' ||
+            queueStatus?.toUpperCase() == 'RUNNING' ||
+            queueStatus?.toUpperCase() == 'OPEN');
 
     // Paused queues & future appointments return null estimatedWaitMinutes
     final estWait = isQueuePaused
         ? null
         : (json['estimatedWaitMinutes'] as int? ??
             json['estimated_wait_minutes'] as int? ??
-            json['estimatedWait'] as int?);
+            json['estimatedWait'] as int? ??
+            qPos?['estimatedWaitMinutes'] as int? ??
+            qPos?['estimated_wait_minutes'] as int? ??
+            qPos?['estimatedWait'] as int?);
 
     final rawEstTime = json['estimatedTime'] as String? ??
-        json['estimated_time'] as String?;
+        json['estimated_time'] as String? ??
+        qPos?['estimatedTime'] as String? ??
+        qPos?['estimated_time'] as String?;
 
     String? estTime = rawEstTime;
     if (rawEstTime != null &&
@@ -69,8 +107,6 @@ class TrackingSnapshotModel extends TrackingSnapshot {
     final activeTokenIdVal = json['activeTokenId'] as String? ??
         json['active_token_id'] as String? ??
         json['myTokenId'] as String?;
-
-    final statusVal = json['status'] as String? ?? (isQueuePaused ? 'paused' : 'waiting');
     final maxLimit = json['maxTokensPerDay'] as int? ??
         json['dailyTokenCap'] as int?;
 

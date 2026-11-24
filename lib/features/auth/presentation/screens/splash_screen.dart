@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../app/theme/clinic_q_colors.dart';
+import 'package:video_player/video_player.dart';
 import '../../../../core/utils/app_initializer.dart';
-import '../../../../core/widgets/display/clinicq_logo.dart';
 import '../auth_providers.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
@@ -13,38 +13,69 @@ class SplashScreen extends ConsumerStatefulWidget {
   ConsumerState<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends ConsumerState<SplashScreen>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _scaleAnimation;
-  late Animation<double> _fadeAnimation;
+class _SplashScreenState extends ConsumerState<SplashScreen> {
+  late VideoPlayerController _controller;
+  bool _hasNavigated = false;
+  Future<String>? _nextRouteFuture;
 
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1500),
-    );
+    // Resolve route in background while video plays so transition is instant
+    _nextRouteFuture =
+        AppInitializer.getNextRoute(ref.read(authRepositoryProvider));
+    _initializeVideo();
+  }
 
-    _scaleAnimation = CurvedAnimation(
-      parent: _controller,
-      curve: Curves.easeOutBack,
-    );
+  Future<void> _initializeVideo() async {
+    _controller = VideoPlayerController.asset('assets/onboarding/splash.mp4');
+    try {
+      await _controller.initialize();
+      await _controller.setVolume(0.0);
+      await _controller.setLooping(false);
 
-    _fadeAnimation = CurvedAnimation(parent: _controller, curve: Curves.easeIn);
+      if (!mounted) return;
 
-    _controller.forward();
+      _controller.addListener(_videoListener);
+      await _controller.play();
 
-    _navigateToNext();
+      // Fallback timer: duration + 200ms safety buffer to ensure complete playback
+      final videoDuration = _controller.value.duration;
+      Future.delayed(videoDuration + const Duration(milliseconds: 200), () {
+        if (mounted && !_hasNavigated) {
+          _navigateToNext();
+        }
+      });
+
+      setState(() {});
+    } catch (e) {
+      debugPrint('Error initializing splash video: $e');
+      // Graceful fallback if video fails on platform
+      await Future.delayed(const Duration(seconds: 2));
+      if (mounted && !_hasNavigated) {
+        _navigateToNext();
+      }
+    }
+  }
+
+  void _videoListener() {
+    if (!_hasNavigated && _controller.value.isInitialized) {
+      final isFinished =
+          _controller.value.position >= _controller.value.duration ||
+              _controller.value.isCompleted;
+      if (isFinished) {
+        _navigateToNext();
+      }
+    }
   }
 
   Future<void> _navigateToNext() async {
-    await Future.delayed(const Duration(milliseconds: 2500));
-    if (!mounted) return;
+    if (!mounted || _hasNavigated) return;
+    _hasNavigated = true;
 
-    final authRepository = ref.read(authRepositoryProvider);
-    final nextRoute = await AppInitializer.getNextRoute(authRepository);
+    final nextRoute = await (_nextRouteFuture ??
+        AppInitializer.getNextRoute(ref.read(authRepositoryProvider)));
+
     if (mounted) {
       context.go(nextRoute);
     }
@@ -52,128 +83,37 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
   @override
   void dispose() {
+    _controller.removeListener(_videoListener);
     _controller.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              ClinicQColors.primaryTeal,
-              ClinicQColors.darkTeal,
-              Color(0xFF0F2D37),
-            ],
-            stops: [0.0, 0.6, 1.0],
-          ),
-        ),
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            // Concentric background circles glow
-            Positioned.fill(
-              child: CustomPaint(painter: _ConcentricCirclesPainter()),
-            ),
-
-            // Center content: Logo container, App Name, Tagline
-            Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  FadeTransition(
-                    opacity: _fadeAnimation,
-                    child: ScaleTransition(
-                      scale: _scaleAnimation,
-                      child: Container(
-                        width: 124,
-                        height: 124,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.18),
-                          borderRadius: BorderRadius.circular(32),
-                          border: Border.all(
-                            color: Colors.white.withOpacity(0.28),
-                            width: 1.5,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.08),
-                              blurRadius: 24,
-                              offset: const Offset(0, 12),
-                            ),
-                          ],
-                        ),
-                        alignment: Alignment.center,
-                        child: const ClinicQLogo(size: 76),
-                      ),
-                    ),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.dark,
+        systemNavigationBarColor: Colors.transparent,
+        systemNavigationBarIconBrightness: Brightness.dark,
+      ),
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        body: _controller.value.isInitialized
+            ? SizedBox.expand(
+                child: FittedBox(
+                  fit: BoxFit.cover,
+                  child: SizedBox(
+                    width: _controller.value.size.width,
+                    height: _controller.value.size.height,
+                    child: VideoPlayer(_controller),
                   ),
-                  const SizedBox(height: 32),
-                  FadeTransition(
-                    opacity: _fadeAnimation,
-                    child: const Text(
-                      'ClinicQ',
-                      style: TextStyle(
-                        fontSize: 34,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
-                        letterSpacing: -0.5,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  FadeTransition(
-                    opacity: _fadeAnimation,
-                    child: Text(
-                      'SMART CLINIC SYSTEM',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white.withOpacity(0.75),
-                        letterSpacing: 3.5,
-                      ),
-                    ),
-                  ),
-                ],
+                ),
+              )
+            : const SizedBox.expand(
+                child: ColoredBox(color: Colors.white),
               ),
-            ),
-          ],
-        ),
       ),
     );
   }
-}
-
-class _ConcentricCirclesPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height * 0.44);
-    final maxRadius = size.width * 0.95;
-
-    final radii = [
-      maxRadius * 0.28,
-      maxRadius * 0.48,
-      maxRadius * 0.68,
-      maxRadius * 0.90,
-      maxRadius * 1.15,
-    ];
-
-    for (int i = 0; i < radii.length; i++) {
-      final paint = Paint()
-        ..color = Colors.white.withOpacity(0.06 + (i * 0.015))
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2;
-
-      canvas.drawCircle(center, radii[i], paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

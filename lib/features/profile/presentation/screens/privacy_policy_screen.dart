@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../app/app_routes.dart';
 import '../../../../app/theme/clinic_q_colors.dart';
 import '../../../../core/widgets/feedback/skeleton_box.dart';
+import '../../../auth/presentation/auth_providers.dart';
 import '../profile_providers.dart';
 
 class PrivacyPolicyScreen extends ConsumerWidget {
@@ -30,7 +33,14 @@ class PrivacyPolicyScreen extends ConsumerWidget {
             color: ClinicQColors.textPrimary,
             size: 20,
           ),
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              final user = ref.read(authRepositoryProvider).getCurrentUser();
+              context.go(user != null ? AppRoutes.profile : AppRoutes.login);
+            }
+          },
         ),
       ),
       body: SafeArea(

@@ -44,8 +44,12 @@ class PushService {
     final granted = await androidPlugin?.requestNotificationsPermission();
     debugPrint('Android notification permission granted: $granted');
 
-    final perm = await FirebaseMessaging.instance.requestPermission();
-    debugPrint('FCM permission: ${perm.authorizationStatus}');
+    try {
+      final perm = await FirebaseMessaging.instance.requestPermission();
+      debugPrint('FCM permission: ${perm.authorizationStatus}');
+    } catch (e) {
+      debugPrint('[PushService] FCM requestPermission error: $e');
+    }
 
     // App in foreground: show it ourselves (unless user is already on the queue screen)
     FirebaseMessaging.onMessage.listen((m) {
@@ -73,9 +77,13 @@ class PushService {
     FirebaseMessaging.onMessageOpenedApp.listen((_) => _openQueue());
 
     // Tapped while app was killed
-    final initial = await FirebaseMessaging.instance.getInitialMessage();
-    if (initial != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _openQueue());
+    try {
+      final initial = await FirebaseMessaging.instance.getInitialMessage();
+      if (initial != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _openQueue());
+      }
+    } catch (e) {
+      debugPrint('[PushService] getInitialMessage error: $e');
     }
 
     // Token rotates -> save the new one
@@ -89,25 +97,36 @@ class PushService {
   }
 
   static Future<void> registerToken() async {
-    final user = _db.auth.currentUser;
-    final token = await FirebaseMessaging.instance.getToken();
-    if (user == null || token == null) return;
-    debugPrint('FCM token: $token'); // copy this for the Firebase test message
-    await _db.from('device_tokens').upsert({
-      'fcm_token': token,
-      'user_id': user.id,
-      'platform': Platform.isIOS ? 'ios' : 'android',
-      'updated_at': DateTime.now().toIso8601String(),
-    });
+    try {
+      final user = _db.auth.currentUser;
+      if (user == null) return;
+
+      final token = await FirebaseMessaging.instance.getToken();
+      if (token == null) return;
+
+      debugPrint('FCM token: $token'); // copy this for the Firebase test message
+      await _db.from('device_tokens').upsert({
+        'fcm_token': token,
+        'user_id': user.id,
+        'platform': Platform.isIOS ? 'ios' : 'android',
+        'updated_at': DateTime.now().toIso8601String(),
+      });
+    } catch (e) {
+      debugPrint('[PushService] FCM token registration failed (non-fatal): $e');
+    }
   }
 
   /// Call this BEFORE supabase.auth.signOut()
   static Future<void> unregisterToken() async {
-    final token = await FirebaseMessaging.instance.getToken();
-    if (token != null) {
-      await _db.from('device_tokens').delete().eq('fcm_token', token);
+    try {
+      final token = await FirebaseMessaging.instance.getToken();
+      if (token != null) {
+        await _db.from('device_tokens').delete().eq('fcm_token', token);
+      }
+      await FirebaseMessaging.instance.deleteToken();
+    } catch (e) {
+      debugPrint('[PushService] FCM token unregister error (non-fatal): $e');
     }
-    await FirebaseMessaging.instance.deleteToken();
   }
 
   static void _openQueue() => navigatorKey.currentState?.pushNamed('/queue');

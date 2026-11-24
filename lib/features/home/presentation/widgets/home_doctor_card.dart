@@ -35,7 +35,9 @@ class HomeDoctorCard extends StatelessWidget {
               Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  doctor.avatarUrl != null
+                  doctor.avatarUrl != null &&
+                          doctor.avatarUrl!.isNotEmpty &&
+                          !doctor.avatarUrl!.contains('example.com')
                       ? Image.network(
                           doctor.avatarUrl!,
                           width: double.infinity,
@@ -43,15 +45,15 @@ class HomeDoctorCard extends StatelessWidget {
                           fit: BoxFit.cover,
                           errorBuilder: (context, error, stackTrace) =>
                               Container(
-                                width: double.infinity,
-                                height: 85,
-                                color: ClinicQColors.quickActionBackground,
-                                child: const Icon(
-                                  Icons.person,
-                                  color: ClinicQColors.primaryTeal,
-                                  size: 36,
-                                ),
-                              ),
+                            width: double.infinity,
+                            height: 85,
+                            color: ClinicQColors.quickActionBackground,
+                            child: const Icon(
+                              Icons.person,
+                              color: ClinicQColors.primaryTeal,
+                              size: 36,
+                            ),
+                          ),
                         )
                       : Container(
                           width: double.infinity,

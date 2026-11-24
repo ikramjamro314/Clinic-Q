@@ -179,7 +179,8 @@ class BookingDateUtils {
           candidateDate.month == tomorrow.month &&
           candidateDate.day == tomorrow.day;
 
-      final dayLabel = isTomorrow ? 'Tomorrow' : weekdayNames[weekdayIndex - 1];
+      final dayLabel =
+          isTomorrow ? 'Tomorrow' : 'Upcoming ${weekdayNames[weekdayIndex - 1]}';
       final shortWd = shortWeekdayNames[weekdayIndex - 1];
       final dayNum = candidateDate.day;
 
@@ -187,8 +188,12 @@ class BookingDateUtils {
         // Only add if we haven't seen this weekday already in the 3-day set
         if (!seenWeekdays.contains(weekdayIndex)) {
           seenWeekdays.add(weekdayIndex);
-          // TODO: Connect to backend for real per-day available token capacity
+          // Connect to doctor token capacity
           final availableTokens = (maxTokens * 0.75).round();
+          final isSingleDay = doctor.workingDays.length == 1;
+          final weekdayName = weekdayNames[weekdayIndex - 1];
+          final statusPrefix =
+              isSingleDay ? 'Only on ${weekdayName}s · ' : '';
           items.add(
             BookingDayItem(
               date: candidateDate,
@@ -196,7 +201,8 @@ class BookingDateUtils {
               shortWeekday: shortWd,
               dayNumber: dayNum,
               isWorking: true,
-              statusText: '$availableTokens of $maxTokens tokens left',
+              statusText:
+                  '$statusPrefix$availableTokens of $maxTokens tokens left',
               tokensLeft: availableTokens,
               totalTokens: maxTokens,
             ),

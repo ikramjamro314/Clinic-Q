@@ -19,6 +19,8 @@ import '../features/auth/presentation/screens/onboarding_screen.dart';
 import '../features/auth/presentation/screens/clinic_marketing_screen.dart';
 import '../features/auth/presentation/screens/role_selection_screen.dart';
 import '../features/auth/presentation/screens/login_screen.dart';
+import '../features/auth/presentation/screens/forgot_password_screen.dart';
+import '../features/auth/presentation/screens/reset_password_screen.dart';
 import '../features/auth/presentation/screens/walk_in_entry_screen.dart';
 import '../features/auth/presentation/screens/otp_verification_screen.dart';
 import '../features/auth/presentation/screens/profile_details_screen.dart';
@@ -59,13 +61,27 @@ final routerProvider = Provider<GoRouter>((ref) {
       final isAuthenticated = authRepository.getCurrentUser() != null;
       final isAuthRoute =
           state.matchedLocation == AppRoutes.login ||
+          state.matchedLocation == AppRoutes.forgotPassword ||
+          state.matchedLocation == AppRoutes.resetPassword ||
           state.matchedLocation == AppRoutes.onboarding ||
           state.matchedLocation == AppRoutes.otpVerification ||
           state.matchedLocation == AppRoutes.clinicMarketing ||
           state.matchedLocation == AppRoutes.roleSelection ||
           state.matchedLocation == AppRoutes.walkInEntry;
 
+      final isPublicInfoRoute =
+          state.matchedLocation == AppRoutes.profileTermsAndPolicy ||
+          state.matchedLocation == AppRoutes.profilePrivacyPolicy ||
+          state.matchedLocation == AppRoutes.profileFAQ;
+
       if (!isAuthenticated) {
+        if (state.matchedLocation == AppRoutes.roleSelection ||
+            state.matchedLocation == AppRoutes.walkInEntry) {
+          return AppRoutes.login;
+        }
+        if (isPublicInfoRoute) {
+          return null;
+        }
         if (!isAuthRoute &&
             !state.matchedLocation.startsWith('/tracking') &&
             state.matchedLocation != AppRoutes.queue) {
@@ -82,7 +98,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       // Redirect for Profile routes when profile does not exist
       final isProfileRoute =
           state.matchedLocation.startsWith('/profile') &&
-          state.matchedLocation != AppRoutes.profileDetails;
+          state.matchedLocation != AppRoutes.profileDetails &&
+          !isPublicInfoRoute;
       final hasProfile = ref.read(hasProfileProvider);
       if (isProfileRoute && hasProfile == false) {
         return AppRoutes.profileDetails;
@@ -93,8 +110,11 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(
         path: AppRoutes.splash,
-        pageBuilder: (context, state) =>
-            buildPageWithTransition(state: state, child: const SplashScreen()),
+        pageBuilder: (context, state) => buildPageWithTransition(
+          state: state,
+          child: const SplashScreen(),
+          transitionType: AppTransitionType.fade,
+        ),
       ),
       GoRoute(
         path: AppRoutes.onboarding,
@@ -121,11 +141,37 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.login,
-        pageBuilder: (context, state) => buildPageWithTransition(
-          state: state,
-          child: const LoginScreen(),
-          transitionType: AppTransitionType.slideLeft,
-        ),
+        pageBuilder: (context, state) {
+          final mode = state.uri.queryParameters['mode'];
+          final initialIsSignUp = mode != 'signin';
+          return buildPageWithTransition(
+            state: state,
+            child: LoginScreen(initialIsSignUp: initialIsSignUp),
+            transitionType: AppTransitionType.slideLeft,
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.forgotPassword,
+        pageBuilder: (context, state) {
+          final email = state.uri.queryParameters['email'] ?? '';
+          return buildPageWithTransition(
+            state: state,
+            child: ForgotPasswordScreen(initialEmail: email),
+            transitionType: AppTransitionType.slideLeft,
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.resetPassword,
+        pageBuilder: (context, state) {
+          final email = state.uri.queryParameters['email'] ?? '';
+          return buildPageWithTransition(
+            state: state,
+            child: ResetPasswordScreen(email: email),
+            transitionType: AppTransitionType.slideLeft,
+          );
+        },
       ),
       GoRoute(
         path: AppRoutes.walkInEntry,

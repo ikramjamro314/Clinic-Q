@@ -54,6 +54,7 @@ class HomeState {
   final bool isLoading;
   final String? errorMessage;
   final String userName;
+  final String? userAvatarUrl;
   final HomeBannerData? bannerData;
   final List<DoctorItem> doctors;
   final List<ClinicItem> clinics;
@@ -64,6 +65,7 @@ class HomeState {
     this.isLoading = false,
     this.errorMessage,
     this.userName = '',
+    this.userAvatarUrl,
     this.bannerData,
     this.doctors = const [],
     this.clinics = const [],
@@ -75,6 +77,7 @@ class HomeState {
     bool? isLoading,
     String? errorMessage,
     String? userName,
+    String? userAvatarUrl,
     HomeBannerData? bannerData,
     List<DoctorItem>? doctors,
     List<ClinicItem>? clinics,
@@ -85,6 +88,7 @@ class HomeState {
       isLoading: isLoading ?? this.isLoading,
       errorMessage: errorMessage,
       userName: userName ?? this.userName,
+      userAvatarUrl: userAvatarUrl ?? this.userAvatarUrl,
       bannerData: bannerData ?? this.bannerData,
       doctors: doctors ?? this.doctors,
       clinics: clinics ?? this.clinics,

@@ -8,27 +8,11 @@ class AuthHeader extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        // Premium Medical Briefcase Logo Card
-        Container(
-          width: 64,
-          height: 64,
-          decoration: BoxDecoration(
-            color: const Color(0xFFDBEAFE), // Light blue background
-            borderRadius: BorderRadius.circular(18),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.04),
-                blurRadius: 10,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          alignment: Alignment.center,
-          child: const Icon(
-            Icons.medical_services_rounded,
-            color: Color(0xFF2563EB), // Dark blue briefcase color
-            size: 32,
-          ),
+        // ClinicQ Logo without background
+        Image.asset(
+          'assets/images/clinicq_logo.png',
+          height: 68,
+          fit: BoxFit.contain,
         ),
         const SizedBox(height: 6),
         // ClinicQ Brand Text

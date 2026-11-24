@@ -1,6 +1,8 @@
 import 'package:clinic_q/features/profile/presentation/screens/faq_detail_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../app/app_routes.dart';
 import '../../../../app/theme/clinic_q_colors.dart';
 import '../../../../core/widgets/feedback/skeleton_box.dart';
 import '../profile_providers.dart';
@@ -33,7 +35,13 @@ class FAQScreen extends ConsumerWidget {
             color: ClinicQColors.textPrimary,
             size: 20,
           ),
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go(AppRoutes.profile);
+            }
+          },
         ),
       ),
       body: SafeArea(

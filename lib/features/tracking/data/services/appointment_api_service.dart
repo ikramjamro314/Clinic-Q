@@ -31,9 +31,10 @@ class AppointmentApiService {
     }
 
     final body = <String, dynamic>{
-      'doctorId': doctorId,
-      'clinicId': clinicId,
-      'userId': userId,
+      'doctorId': doctorId.trim(),
+      'clinicId': clinicId.trim(),
+      'userId': userId.trim(),
+      'patientId': userId.trim(),
       'appointmentDate': formattedDate,
       if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
     };

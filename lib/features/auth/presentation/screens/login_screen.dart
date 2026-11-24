@@ -1,4 +1,5 @@
 import 'package:clinic_q/features/auth/presentation/auth_providers.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +8,7 @@ import '../../../../core/error/auth_exceptions.dart';
 import 'package:clinic_q/features/profile/presentation/profile_providers.dart';
 import 'package:clinic_q/features/home/presentation/home_providers.dart';
 import '../widgets/login_signup/auth_header.dart';
+import '../widgets/login_signup/auth_card.dart';
 import '../widgets/login_signup/auth_tab_toggle.dart';
 import '../widgets/login_signup/or_divider.dart';
 import '../widgets/login_signup/google_sign_in_button.dart';
@@ -14,15 +16,53 @@ import '../widgets/login_signup/sign_in_form.dart';
 import '../widgets/login_signup/sign_up_form.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key});
+  final bool initialIsSignUp;
+
+  const LoginScreen({
+    super.key,
+    this.initialIsSignUp = true,
+  });
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
 }
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
-  bool _isSignUp = false;
+  late bool _isSignUp;
   bool _isGoogleSignInPending = false;
+  late final TapGestureRecognizer _termsRecognizer;
+  late final TapGestureRecognizer _privacyRecognizer;
+
+  @override
+  void initState() {
+    super.initState();
+    _isSignUp = widget.initialIsSignUp;
+    _termsRecognizer = TapGestureRecognizer()
+      ..onTap = () {
+        context.push(AppRoutes.profileTermsAndPolicy);
+      };
+    _privacyRecognizer = TapGestureRecognizer()
+      ..onTap = () {
+        context.push(AppRoutes.profilePrivacyPolicy);
+      };
+  }
+
+  @override
+  void didUpdateWidget(covariant LoginScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialIsSignUp != widget.initialIsSignUp) {
+      setState(() {
+        _isSignUp = widget.initialIsSignUp;
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _termsRecognizer.dispose();
+    _privacyRecognizer.dispose();
+    super.dispose();
+  }
 
   void _onToggle(bool isSignUp) {
     setState(() {
@@ -34,6 +74,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   Future<void> _handleGoogleSignIn() async {
     debugPrint('>>> LOGIN_SCREEN: Google button tapped');
+    if (_isGoogleSignInPending) return;
     setState(() => _isGoogleSignInPending = true);
     try {
       debugPrint('>>> LOGIN_SCREEN: Calling signInWithGoogle()');
@@ -45,9 +86,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       ref.invalidate(homeViewModelProvider);
       ref.read(hasProfileProvider.notifier).setState(null);
 
+      setState(() => _isGoogleSignInPending = false);
       context.go(AppRoutes.home);
+      return;
     } catch (e) {
       if (!mounted) return;
+      setState(() => _isGoogleSignInPending = false);
       String message = 'Google Sign-In failed: $e';
       if (e is AuthException) {
         message = e.message;
@@ -85,7 +129,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         ),
       );
     } finally {
-      if (mounted) {
+      if (mounted && _isGoogleSignInPending) {
         setState(() => _isGoogleSignInPending = false);
       }
     }
@@ -104,19 +148,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               const AuthHeader(),
               const SizedBox(height: 16),
 
-              Container(
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(32),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.03),
-                      blurRadius: 20,
-                      spreadRadius: 4,
-                      offset: const Offset(0, 10),
-                    ),
-                  ],
-                ),
+              AuthCard(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 24.0,
                   vertical: 16.0,
@@ -136,7 +168,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     const OrDivider(),
                     const SizedBox(height: 16),
 
-                    GoogleSignInButton(onPressed: _handleGoogleSignIn),
+                    GoogleSignInButton(
+                      onPressed: _handleGoogleSignIn,
+                      isLoading: _isGoogleSignInPending,
+                    ),
                   ],
                 ),
               ),
@@ -144,12 +179,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
               // Bottom Disclaimer (Only on Sign Up view)
               if (_isSignUp)
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 24.0),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24.0),
                   child: Text.rich(
                     TextSpan(
                       text: 'By continuing, you agree to ClinicQ\'s\n',
-                      style: TextStyle(
+                      style: const TextStyle(
                         color: Color(0xFF64748B),
                         fontSize: 13,
                         height: 1.5,
@@ -157,21 +192,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       children: [
                         TextSpan(
                           text: 'Terms of Service',
-                          style: TextStyle(
+                          style: const TextStyle(
                             color: Color(0xFF2563EB),
                             fontWeight: FontWeight.bold,
                           ),
+                          recognizer: _termsRecognizer,
                         ),
-                        TextSpan(
+                        const TextSpan(
                           text: ' and ',
                           style: TextStyle(color: Color(0xFF64748B)),
                         ),
                         TextSpan(
                           text: 'Privacy Policy',
-                          style: TextStyle(
+                          style: const TextStyle(
                             color: Color(0xFF2563EB),
                             fontWeight: FontWeight.bold,
                           ),
+                          recognizer: _privacyRecognizer,
                         ),
                       ],
                     ),

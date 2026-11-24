@@ -56,14 +56,22 @@ class DoctorModel extends DoctorEntity {
               : 'Clinic'),
       photoUrl: json['image'] as String? ??
           json['photoUrl'] as String? ??
-          json['photo_url'] as String?,
+          json['photo_url'] as String? ??
+          json['avatar'] as String? ??
+          json['avatarUrl'] as String? ??
+          json['avatar_url'] as String? ??
+          json['profileImage'] as String? ??
+          json['profile_image'] as String? ??
+          json['picture'] as String?,
       rating: (json['rating'] as num?)?.toDouble() ??
           (json['avgRating'] as num?)?.toDouble() ??
-          4.9,
+          (json['avg_rating'] as num?)?.toDouble() ??
+          0.0,
       reviewCount: (json['reviewCount'] as num?)?.toInt() ??
           (json['review_count'] as num?)?.toInt() ??
           (json['totalReviews'] as num?)?.toInt() ??
-          80,
+          (json['total_reviews'] as num?)?.toInt() ??
+          0,
       price: (json['consultationFee'] as num?)?.toDouble() ??
           (json['consultation_fee'] as num?)?.toDouble() ??
           (json['price'] as num?)?.toDouble() ??

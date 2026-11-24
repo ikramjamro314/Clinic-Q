@@ -107,7 +107,18 @@ class _PickDayScreenState extends ConsumerState<PickDayScreen> {
           now.day,
         ).add(const Duration(days: 1));
 
-        final days = apiDates.map((apiItem) {
+        final seenWeekdays = <int>{};
+        final uniqueApiDates = <AvailableDateEntity>[];
+        final days = <BookingDayItem>[];
+
+        // Check if doctor only works on a single day of the week
+        final isSingleDayDoctor = doctor.workingDays.length == 1 ||
+            (apiDates.isNotEmpty &&
+                apiDates.every((item) =>
+                    (DateTime.tryParse(item.date)?.weekday ?? -1) ==
+                    (DateTime.tryParse(apiDates.first.date)?.weekday ?? -2)));
+
+        for (final apiItem in apiDates) {
           final parsedDate =
               DateTime.tryParse(apiItem.date) ??
               DateTime(
@@ -116,6 +127,13 @@ class _PickDayScreenState extends ConsumerState<PickDayScreen> {
                 now.day,
               ).add(const Duration(days: 1));
 
+          // If we already have this weekday, skip subsequent occurrences (e.g. do not show two Fridays)
+          if (seenWeekdays.contains(parsedDate.weekday)) {
+            continue;
+          }
+          seenWeekdays.add(parsedDate.weekday);
+          uniqueApiDates.add(apiItem);
+
           final isTomorrow =
               parsedDate.year == tomorrow.year &&
               parsedDate.month == tomorrow.month &&
@@ -123,22 +141,31 @@ class _PickDayScreenState extends ConsumerState<PickDayScreen> {
 
           final weekdayName =
               BookingDateUtils.weekdayNames[parsedDate.weekday - 1];
-          final dayLabel = isTomorrow ? 'Tomorrow' : weekdayName;
+          final dayLabel = isTomorrow ? 'Tomorrow' : 'Upcoming $weekdayName';
 
-          return BookingDayItem(
-            date: parsedDate,
-            dayLabel: dayLabel,
-            shortWeekday: apiItem.dayName.toUpperCase(),
-            dayNumber: parsedDate.day,
-            isWorking: true,
-            statusText:
-                '${apiItem.tokensRemaining} of ${apiItem.dailyTokenCap} tokens left',
-            tokensLeft: apiItem.tokensRemaining,
-            totalTokens: apiItem.dailyTokenCap,
+          final statusPrefix =
+              isSingleDayDoctor ? 'Only on ${weekdayName}s · ' : '';
+
+          days.add(
+            BookingDayItem(
+              date: parsedDate,
+              dayLabel: dayLabel,
+              shortWeekday: apiItem.dayName.toUpperCase(),
+              dayNumber: parsedDate.day,
+              isWorking: true,
+              statusText:
+                  '$statusPrefix${apiItem.tokensRemaining} of ${apiItem.dailyTokenCap} tokens left',
+              tokensLeft: apiItem.tokensRemaining,
+              totalTokens: apiItem.dailyTokenCap,
+            ),
           );
-        }).toList();
+        }
 
-        return _buildDaysList(doctor: doctor, days: days, apiDates: apiDates);
+        return _buildDaysList(
+          doctor: doctor,
+          days: days,
+          apiDates: uniqueApiDates,
+        );
       },
     );
   }

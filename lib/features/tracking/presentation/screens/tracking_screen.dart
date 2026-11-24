@@ -507,7 +507,13 @@ class _TrackingBody extends ConsumerWidget {
                         final isQueueRunning =
                             snapshot != null &&
                             (snapshot.isQueueActive ||
-                                snapshot.currentTokenNumber > 0) &&
+                                snapshot.currentTokenNumber > 0 ||
+                                snapshot.status.toLowerCase() == 'serving' ||
+                                snapshot.status.toLowerCase() == 'in_progress' ||
+                                snapshot.status.toLowerCase() == 'called' ||
+                                snapshot.queueStatus?.toUpperCase() == 'ACTIVE' ||
+                                snapshot.queueStatus?.toUpperCase() == 'RUNNING' ||
+                                snapshot.queueStatus?.toUpperCase() == 'OPEN') &&
                             !snapshot.isQueuePaused;
 
                         if (!isQueueRunning && snapshot != null) {

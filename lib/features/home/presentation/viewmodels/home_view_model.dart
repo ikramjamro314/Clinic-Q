@@ -31,11 +31,15 @@ class HomeNotifier extends Notifier<HomeState> {
       bool isFromCache = false;
       final currentUser = ref.read(authRepositoryProvider).getCurrentUser();
       String name = state.userName.isNotEmpty ? state.userName : 'User';
+      String? avatarUrl = state.userAvatarUrl;
 
       try {
         final profile = await ref.read(authRepositoryProvider).getProfile();
         if (profile.name.trim().isNotEmpty) {
           name = profile.name.trim().split(' ').first;
+        }
+        if (profile.photoUrl != null && profile.photoUrl!.isNotEmpty) {
+          avatarUrl = profile.photoUrl;
         }
         if (profile.isFromCache) {
           isFromCache = true;
@@ -85,6 +89,7 @@ class HomeNotifier extends Notifier<HomeState> {
       state = state.copyWith(
         isLoading: false,
         userName: name,
+        userAvatarUrl: avatarUrl,
         bannerData: banner,
         doctors: doctors,
         clinics: clinics,

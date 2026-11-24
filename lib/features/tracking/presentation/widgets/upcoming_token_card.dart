@@ -131,7 +131,9 @@ class UpcomingTokenCard extends StatelessWidget {
                 ),
                 alignment: Alignment.center,
                 clipBehavior: Clip.antiAlias,
-                child: doctor?.photoUrl != null && doctor!.photoUrl!.isNotEmpty
+                child: doctor?.photoUrl != null &&
+                        doctor!.photoUrl!.isNotEmpty &&
+                        !doctor!.photoUrl!.contains('example.com')
                     ? Image.network(
                         doctor!.photoUrl!,
                         width: 44,

@@ -1,3 +1,4 @@
+import 'dart:io';
 import '../entities/user_entity.dart';
 import '../entities/user_profile.dart';
 
@@ -14,7 +15,7 @@ abstract class AuthRepository {
   /// Fetch the current user's profile details.
   Future<UserProfile> getProfile();
 
-  /// Create user profile.
+  /// Create or update user profile.
   Future<void> createOrUpdateProfile({
     required String name,
     required String phone,
@@ -22,6 +23,13 @@ abstract class AuthRepository {
     required String dob,
     required String email,
     required String userId,
+    String? photoUrl,
+  });
+
+  /// Uploads patient profile picture to Supabase Storage, updates remote & local profile, and returns the public URL.
+  Future<String> uploadProfilePicture({
+    required String patientId,
+    required File imageFile,
   });
 
   /// Returns the current user entity, or null if not authenticated.
@@ -35,4 +43,14 @@ abstract class AuthRepository {
 
   /// Sign in with Google authentication.
   Future<void> signInWithGoogle();
+
+  /// Send password reset OTP code to the given email address.
+  Future<void> sendPasswordResetOtp({required String email});
+
+  /// Verify OTP and reset password.
+  Future<void> resetPasswordWithOtp({
+    required String email,
+    required String code,
+    required String newPassword,
+  });
 }

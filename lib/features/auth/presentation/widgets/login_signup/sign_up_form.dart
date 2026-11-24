@@ -5,6 +5,7 @@ import '../../../../../app/app_routes.dart';
 import '../../../../../core/widgets/buttons/clinicq_button.dart';
 import '../../../../../core/widgets/inputs/clinicq_text_field.dart';
 import '../../auth_providers.dart';
+import 'auth_toast.dart';
 
 class SignUpForm extends ConsumerStatefulWidget {
   const SignUpForm({super.key});
@@ -50,40 +51,7 @@ class _SignUpFormState extends ConsumerState<SignUpForm> {
   }
 
   void _showToast(BuildContext context, String message, {bool isError = true}) {
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            Icon(
-              isError
-                  ? Icons.error_outline_rounded
-                  : Icons.check_circle_outline_rounded,
-              color: Colors.white,
-              size: 20,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                message,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w500,
-                  fontSize: 14,
-                ),
-              ),
-            ),
-          ],
-        ),
-        backgroundColor: isError
-            ? const Color(0xFFEF4444)
-            : const Color(0xFF10B981),
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        margin: const EdgeInsets.all(16),
-        duration: const Duration(seconds: 4),
-      ),
-    );
+    AuthToast.show(context, message, isError: isError);
   }
 
   Future<void> _handleSubmit() async {

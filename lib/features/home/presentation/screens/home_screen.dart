@@ -151,6 +151,7 @@ class HomeScreen extends ConsumerWidget {
       // Fixed sticky App Bar at top of Home Screen
       appBar: HomeAppBar(
         userName: homeState.userName,
+        userAvatarUrl: homeState.userAvatarUrl,
         onNotificationTap: () {},
         onProfileTap: () {
           context.go(AppRoutes.profile);

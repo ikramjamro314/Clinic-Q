@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/clinic_q_colors.dart';
+import '../../../../core/utils/image_picker_helper.dart';
 import '../../../../core/widgets/inputs/clinicq_text_field.dart';
 import '../../../../core/widgets/buttons/clinicq_button.dart';
 import '../../../../core/widgets/feedback/skeleton_box.dart';
@@ -157,6 +158,94 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     }
   }
 
+  Future<void> _handleAvatarTap() async {
+    try {
+      final imageFile = await ImagePickerHelper.pickAndCropImage();
+      if (imageFile == null) return;
+
+      if (!mounted) return;
+
+      final success = await ref
+          .read(profileViewModelProvider.notifier)
+          .uploadProfilePhoto(imageFile);
+
+      if (!mounted) return;
+
+      if (success) {
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Row(
+              children: [
+                Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Profile picture updated successfully!',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            backgroundColor: ClinicQColors.primaryTeal,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            margin: const EdgeInsets.all(16),
+          ),
+        );
+      } else {
+        final errorMsg = ref.read(profileViewModelProvider).uploadErrorMessage ??
+            'Failed to upload profile photo. Please try again.';
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                const Icon(Icons.error_outline_rounded,
+                    color: Colors.white, size: 20),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    errorMsg,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            backgroundColor: ClinicQColors.tokenMissed,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            margin: const EdgeInsets.all(16),
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to select photo: $e'),
+          backgroundColor: ClinicQColors.tokenMissed,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          margin: const EdgeInsets.all(16),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -230,34 +319,31 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                         painter: _HeaderCurvePainter(),
                       ),
 
-                      // Back Button
+                      // Top Bar Row with Back Button and Left-aligned Title
                       Positioned(
-                        top: 50,
-                        left: 12,
-                        child: IconButton(
-                          icon: const Icon(
-                            Icons.arrow_back,
-                            color: Colors.white,
-                            size: 24,
-                          ),
-                          onPressed: () => Navigator.of(context).pop(),
-                        ),
-                      ),
-
-                      // Centered Title Text on Header
-                      Positioned(
-                        top: 60,
-                        left: 0,
-                        right: 0,
-                        child: Center(
-                          child: Text(
-                            'Edit Profile',
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                              fontSize: 18,
+                        top: 48,
+                        left: 8,
+                        right: 16,
+                        child: Row(
+                          children: [
+                            IconButton(
+                              icon: const Icon(
+                                Icons.arrow_back,
+                                color: Colors.white,
+                                size: 24,
+                              ),
+                              onPressed: () => Navigator.of(context).pop(),
                             ),
-                          ),
+                            const SizedBox(width: 4),
+                            Text(
+                              'Edit Profile',
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                                fontSize: 18,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
 
@@ -267,61 +353,142 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                         left: 0,
                         right: 0,
                         child: Center(
-                          child: Stack(
-                            children: [
-                              Container(
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: Colors.white,
-                                    width: 3,
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withOpacity(0.08),
-                                      blurRadius: 10,
-                                      offset: const Offset(0, 4),
-                                    ),
-                                  ],
-                                ),
-                                child: CircleAvatar(
-                                  radius: 46,
-                                  backgroundColor: ClinicQColors.primaryTeal
-                                      .withOpacity(0.1),
-                                  child: Text(
-                                    initials,
-                                    style: theme.textTheme.headlineMedium
-                                        ?.copyWith(
-                                          color: ClinicQColors.primaryTeal,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                  ),
-                                ),
-                              ),
-                              Positioned(
-                                bottom: 0,
-                                right: 0,
-                                child: Container(
-                                  padding: const EdgeInsets.all(6),
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: state.isUploadingPhoto
+                                ? null
+                                : () => _handleAvatarTap(),
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                Container(
                                   decoration: BoxDecoration(
-                                    color: Colors.white,
                                     shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: Colors.white,
+                                      width: 3,
+                                    ),
                                     boxShadow: [
                                       BoxShadow(
-                                        color: Colors.black.withOpacity(0.1),
-                                        blurRadius: 4,
-                                        offset: const Offset(0, 2),
+                                        color: Colors.black.withOpacity(0.08),
+                                        blurRadius: 10,
+                                        offset: const Offset(0, 4),
                                       ),
                                     ],
                                   ),
-                                  child: const Icon(
-                                    Icons.camera_alt,
-                                    color: ClinicQColors.primaryTeal,
-                                    size: 16,
+                                  child: CircleAvatar(
+                                    radius: 46,
+                                    backgroundColor: ClinicQColors.primaryTeal
+                                        .withOpacity(0.1),
+                                    child: ClipOval(
+                                      child: (profile.photoUrl != null &&
+                                              profile.photoUrl!.isNotEmpty)
+                                          ? Image.network(
+                                              profile.photoUrl!,
+                                              width: 92,
+                                              height: 92,
+                                              fit: BoxFit.cover,
+                                              errorBuilder: (context, error,
+                                                      stackTrace) =>
+                                                  Center(
+                                                child: Text(
+                                                  initials,
+                                                  style: theme
+                                                      .textTheme.headlineMedium
+                                                      ?.copyWith(
+                                                    color: ClinicQColors
+                                                        .primaryTeal,
+                                                    fontWeight: FontWeight.bold,
+                                                  ),
+                                                ),
+                                              ),
+                                              loadingBuilder: (context, child,
+                                                  loadingProgress) {
+                                                if (loadingProgress == null) {
+                                                  return child;
+                                                }
+                                                return Center(
+                                                  child: SizedBox(
+                                                    width: 28,
+                                                    height: 28,
+                                                    child:
+                                                        CircularProgressIndicator(
+                                                      strokeWidth: 2.0,
+                                                      valueColor:
+                                                          const AlwaysStoppedAnimation<
+                                                              Color>(
+                                                        ClinicQColors
+                                                            .primaryTeal,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                );
+                                              },
+                                            )
+                                          : Center(
+                                              child: Text(
+                                                initials,
+                                                style: theme
+                                                    .textTheme.headlineMedium
+                                                    ?.copyWith(
+                                                  color:
+                                                      ClinicQColors.primaryTeal,
+                                                  fontWeight: FontWeight.bold,
+                                                ),
+                                              ),
+                                            ),
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
+                                if (state.isUploadingPhoto)
+                                  Container(
+                                    width: 92,
+                                    height: 92,
+                                    decoration: BoxDecoration(
+                                      color: Colors.black.withOpacity(0.45),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Center(
+                                      child: SizedBox(
+                                        width: 30,
+                                        height: 30,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2.5,
+                                          valueColor:
+                                              AlwaysStoppedAnimation<Color>(
+                                            Colors.white,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  )
+                                else
+                                  Positioned(
+                                    bottom: 0,
+                                    right: 0,
+                                    child: Container(
+                                      padding: const EdgeInsets.all(7),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        shape: BoxShape.circle,
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: Colors.black
+                                                .withOpacity(0.12),
+                                            blurRadius: 4,
+                                            offset: const Offset(0, 2),
+                                          ),
+                                        ],
+                                      ),
+                                      child: const Icon(
+                                        Icons.camera_alt,
+                                        color: ClinicQColors.primaryTeal,
+                                        size: 16,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
                           ),
                         ),
                       ),

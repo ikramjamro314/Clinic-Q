@@ -1,27 +1,39 @@
-import 'package:clinic_q/features/doctor/presentation/viewmodels/doctor_profile_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/theme/clinic_q_colors.dart';
 import '../../../../core/widgets/buttons/bookmark_button.dart';
+import '../../../../core/widgets/buttons/clinicq_button.dart';
 import '../../../../core/widgets/feedback/skeleton_box.dart';
 import '../../../../core/widgets/feedback/clinicq_error_widget.dart';
-import '../../../ratings/presentation/widgets/review_card.dart';
 import '../../domain/entities/doctor_entity.dart';
 import '../doctor_providers.dart';
-import '../widgets/doctor_hero_card.dart';
-import '../widgets/doctor_metrics_grid.dart';
-import '../widgets/doctor_schedule_card.dart';
-import '../widgets/doctor_booking_bottom_bar.dart';
+import '../viewmodels/doctor_profile_state.dart';
+import '../widgets/doctor_profile_hero.dart';
+import '../widgets/doctor_profile_stats_bar.dart';
+import '../widgets/doctor_profile_tab_bar.dart';
+import '../widgets/doctor_about_tab_view.dart';
+import '../widgets/doctor_documents_tab_view.dart';
+import '../widgets/doctor_availability_tab_view.dart';
 
-class DoctorProfileScreen extends ConsumerWidget {
+class DoctorProfileScreen extends ConsumerStatefulWidget {
   final String doctorId;
 
   const DoctorProfileScreen({super.key, required this.doctorId});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final profileState = ref.watch(doctorProfileViewModelProvider(doctorId));
+  ConsumerState<DoctorProfileScreen> createState() =>
+      _DoctorProfileScreenState();
+}
+
+class _DoctorProfileScreenState extends ConsumerState<DoctorProfileScreen> {
+  int _selectedTabIndex = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final profileState = ref.watch(
+      doctorProfileViewModelProvider(widget.doctorId),
+    );
 
     return Scaffold(
       backgroundColor: ClinicQColors.appBackground,
@@ -29,7 +41,8 @@ class DoctorProfileScreen extends ConsumerWidget {
         backgroundColor: ClinicQColors.appBackground,
         elevation: 0,
         scrolledUnderElevation: 0,
-        centerTitle: true,
+        centerTitle: false,
+        titleSpacing: 8,
         leading: Padding(
           padding: const EdgeInsets.only(left: 16.0),
           child: Center(
@@ -54,10 +67,10 @@ class DoctorProfileScreen extends ConsumerWidget {
           ),
         ),
         title: const Text(
-          'Doctor Details',
+          'Doctors Profile',
           style: TextStyle(
             color: ClinicQColors.textPrimary,
-            fontSize: 17,
+            fontSize: 18,
             fontWeight: FontWeight.w800,
           ),
         ),
@@ -72,7 +85,10 @@ class DoctorProfileScreen extends ConsumerWidget {
               border: Border.all(color: ClinicQColors.cardBorder, width: 1.2),
             ),
             alignment: Alignment.center,
-            child: BookmarkButton(entityId: doctorId, entityType: 'doctor'),
+            child: BookmarkButton(
+              entityId: widget.doctorId,
+              entityType: 'doctor',
+            ),
           ),
         ],
       ),
@@ -84,19 +100,47 @@ class DoctorProfileScreen extends ConsumerWidget {
                 child: ClinicQErrorWidget(
                   message: profileState.errorMessage ?? 'Doctor not found.',
                   onRetry: () => ref
-                      .read(doctorProfileViewModelProvider(doctorId).notifier)
+                      .read(
+                        doctorProfileViewModelProvider(widget.doctorId).notifier,
+                      )
                       .refresh(),
                 ),
               )
-            : _buildDoctorDetails(context, profileState.doctor!, profileState),
+            : _buildDoctorContent(context, profileState.doctor!, profileState),
       ),
       bottomNavigationBar: profileState.doctor != null
-          ? DoctorBookingBottomBar(doctor: profileState.doctor!)
+          ? Container(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.05),
+                    blurRadius: 10,
+                    offset: const Offset(0, -4),
+                  ),
+                ],
+              ),
+              child: SafeArea(
+                top: false,
+                child: ClinicQButton(
+                  label: 'Book Now',
+                  gradient: ClinicQColors.gradientPrimary,
+                  onPressed: () {
+                    final clinicId = profileState.doctor!.clinicId ?? '';
+                    context.push(
+                      '/booking/confirm?doctorId=${profileState.doctor!.id}&clinicId=$clinicId',
+                      extra: profileState.doctor!,
+                    );
+                  },
+                ),
+              ),
+            )
           : null,
     );
   }
 
-  Widget _buildDoctorDetails(
+  Widget _buildDoctorContent(
     BuildContext context,
     DoctorEntity doctor,
     DoctorProfileState profileState,
@@ -106,113 +150,34 @@ class DoctorProfileScreen extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 1. Hero Doctor Profile Card
-          DoctorHeroCard(doctor: doctor),
-          const SizedBox(height: 16),
+          // 1. Top Hero Section (Doctor Info on Left, Doctor Cutout Image on Right)
+          DoctorProfileHero(doctor: doctor),
+          const SizedBox(height: 18),
 
-          // 2. 4 Quick Metric Cards
-          DoctorMetricsGrid(doctor: doctor),
-          const SizedBox(height: 20),
+          // 2. Reference Unified Horizontal Stats Bar (Avg Duration, Consultation Fees, Daily Tokens, Experience)
+          DoctorProfileStatsBar(doctor: doctor),
+          const SizedBox(height: 24),
 
-          // 3. Schedule & Timings Card with Working Days
-          DoctorScheduleCard(doctor: doctor),
-          const SizedBox(height: 20),
-
-          // 4. About Doctor Section
-          const Text(
-            'About Doctor',
-            style: TextStyle(
-              color: ClinicQColors.textPrimary,
-              fontSize: 17,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: ClinicQColors.cardBorder, width: 1.2),
-            ),
-            child: Text(
-              doctor.about != null && doctor.about!.isNotEmpty
-                  ? '${doctor.name} is a qualified ${doctor.specialty} with ${doctor.experience ?? 10} years of clinical experience. Specializing in ${doctor.specialty.toLowerCase()} care and patient management at ${doctor.clinicName}.'
-                  : '${doctor.name} is an experienced ${doctor.specialty} providing compassionate care and consultations at ${doctor.clinicName}.',
-              style: const TextStyle(
-                color: ClinicQColors.textSecondary,
-                fontSize: 13.5,
-                height: 1.5,
-              ),
-            ),
+          // 3. Tab Bar: About | Documents | Availability
+          DoctorProfileTabBar(
+            selectedIndex: _selectedTabIndex,
+            onTabSelected: (index) {
+              setState(() {
+                _selectedTabIndex = index;
+              });
+            },
           ),
           const SizedBox(height: 20),
 
-          // 5. Patient Reviews Section
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Patient Reviews',
-                style: TextStyle(
-                  color: ClinicQColors.textPrimary,
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              TextButton(
-                onPressed: () {
-                  context.push('/reviews/$doctorId');
-                },
-                child: const Text(
-                  'See All',
-                  style: TextStyle(
-                    color: ClinicQColors.primaryTeal,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          if (profileState.topReviews.isNotEmpty)
-            SizedBox(
-              height: 150,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: profileState.topReviews.length,
-                separatorBuilder: (context, index) => const SizedBox(width: 12),
-                itemBuilder: (context, index) {
-                  return SizedBox(
-                    width: 280,
-                    child: ReviewCard(
-                      review: profileState.topReviews[index],
-                      maxLines: 2,
-                    ),
-                  );
-                },
-              ),
-            )
+          // 4. Tab Content Body
+          if (_selectedTabIndex == 0)
+            DoctorAboutTabView(doctor: doctor, profileState: profileState)
+          else if (_selectedTabIndex == 1)
+            DoctorDocumentsTabView(doctor: doctor)
           else
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: ClinicQColors.cardBorder),
-              ),
-              child: const Text(
-                'No reviews yet for this doctor.',
-                style: TextStyle(
-                  color: ClinicQColors.textTertiary,
-                  fontSize: 13,
-                ),
-              ),
-            ),
-          const SizedBox(height: 20),
+            DoctorAvailabilityTabView(doctor: doctor),
+
+          const SizedBox(height: 24),
         ],
       ),
     );
@@ -226,75 +191,47 @@ class DoctorProfileScreen extends ConsumerWidget {
         children: [
           Row(
             children: [
-              const SkeletonBox(width: 86, height: 86, borderRadius: 20),
-              const SizedBox(width: 16),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: const [
-                    SkeletonBox(width: 160, height: 20),
+                    SkeletonBox(width: 100, height: 20),
+                    SizedBox(height: 12),
+                    SkeletonBox(width: 160, height: 26),
                     SizedBox(height: 8),
-                    SkeletonBox(width: 100, height: 14),
-                    SizedBox(height: 8),
-                    SkeletonBox(width: 80, height: 14),
+                    SkeletonBox(width: 100, height: 16),
+                    SizedBox(height: 14),
+                    SkeletonBox(width: 90, height: 34, borderRadius: 17),
                   ],
                 ),
               ),
+              const SizedBox(width: 16),
+              const SkeletonBox(width: 130, height: 165, borderRadius: 18),
             ],
+          ),
+          const SizedBox(height: 24),
+          const SkeletonBox(
+            width: double.infinity,
+            height: 64,
+            borderRadius: 20,
           ),
           const SizedBox(height: 24),
           Row(
             children: const [
-              Expanded(
-                child: SkeletonBox(
-                  width: double.infinity,
-                  height: 54,
-                  borderRadius: 16,
-                ),
-              ),
+              Expanded(child: SkeletonBox(width: double.infinity, height: 36)),
               SizedBox(width: 10),
-              Expanded(
-                child: SkeletonBox(
-                  width: double.infinity,
-                  height: 54,
-                  borderRadius: 16,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: const [
-              Expanded(
-                child: SkeletonBox(
-                  width: double.infinity,
-                  height: 54,
-                  borderRadius: 16,
-                ),
-              ),
+              Expanded(child: SkeletonBox(width: double.infinity, height: 36)),
               SizedBox(width: 10),
-              Expanded(
-                child: SkeletonBox(
-                  width: double.infinity,
-                  height: 54,
-                  borderRadius: 16,
-                ),
-              ),
+              Expanded(child: SkeletonBox(width: double.infinity, height: 36)),
             ],
           ),
           const SizedBox(height: 20),
-          const SkeletonBox(
-            width: double.infinity,
-            height: 140,
-            borderRadius: 22,
-          ),
-          const SizedBox(height: 20),
-          const SkeletonBox(width: 120, height: 18),
+          const SkeletonBox(width: 140, height: 20),
           const SizedBox(height: 10),
           const SkeletonBox(
             width: double.infinity,
-            height: 80,
-            borderRadius: 18,
+            height: 90,
+            borderRadius: 16,
           ),
         ],
       ),

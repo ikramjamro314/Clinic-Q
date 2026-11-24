@@ -78,6 +78,10 @@ class ProfileNotifier extends Notifier<ProfileState> {
     state = state.copyWith(dateOfBirth: dob, errorMessage: null);
   }
 
+  void updateEmail(String email) {
+    state = state.copyWith(email: email, errorMessage: null);
+  }
+
   void updatePhone(String phone) {
     state = state.copyWith(phone: phone, errorMessage: null);
   }

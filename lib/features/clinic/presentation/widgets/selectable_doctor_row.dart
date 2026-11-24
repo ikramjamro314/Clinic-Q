@@ -45,7 +45,9 @@ class SelectableDoctorRow extends StatelessWidget {
               decoration: BoxDecoration(
                 gradient: ClinicQColors.gradientPrimary,
                 shape: BoxShape.circle,
-                image: doctor.photoUrl != null && doctor.photoUrl!.isNotEmpty
+                image: doctor.photoUrl != null &&
+                        doctor.photoUrl!.isNotEmpty &&
+                        !doctor.photoUrl!.contains('example.com')
                     ? DecorationImage(
                         image: NetworkImage(doctor.photoUrl!),
                         fit: BoxFit.cover,
@@ -53,7 +55,9 @@ class SelectableDoctorRow extends StatelessWidget {
                     : null,
               ),
               alignment: Alignment.center,
-              child: doctor.photoUrl == null || doctor.photoUrl!.isEmpty
+              child: doctor.photoUrl == null ||
+                      doctor.photoUrl!.isEmpty ||
+                      doctor.photoUrl!.contains('example.com')
                   ? Text(
                       _getInitials(doctor.name),
                       style: const TextStyle(

@@ -60,7 +60,7 @@ final tokenInfoQueueStreamProvider =
     });
 
 final tokenInfoLoaderProvider =
-    FutureProvider.family<TokenInfoData, TokenInfoParams>((ref, params) async {
+    FutureProvider.autoDispose.family<TokenInfoData, TokenInfoParams>((ref, params) async {
       final doctor = await ref
           .watch(doctorRepositoryProvider)
           .getDoctorById(params.doctorId);

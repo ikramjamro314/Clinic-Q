@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/theme/clinic_q_colors.dart';
+import '../../../auth/presentation/auth_providers.dart';
 import '../profile_providers.dart';
 import '../widgets/profile_menu_item.dart';
 import 'static_content_screen.dart';
@@ -37,7 +38,8 @@ class TermsAndPolicyScreen extends ConsumerWidget {
             if (context.canPop()) {
               context.pop();
             } else {
-              context.go(AppRoutes.profile);
+              final user = ref.read(authRepositoryProvider).getCurrentUser();
+              context.go(user != null ? AppRoutes.profile : AppRoutes.login);
             }
           },
         ),

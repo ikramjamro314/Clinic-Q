@@ -38,11 +38,26 @@ class AllDoctorCard extends StatelessWidget {
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(12),
-                child: const Icon(
-                  Icons.person,
-                  color: ClinicQColors.primaryTeal,
-                  size: 40,
-                ),
+                child: (doctor.photoUrl != null &&
+                        doctor.photoUrl!.trim().isNotEmpty &&
+                        !doctor.photoUrl!.contains('example.com'))
+                    ? Image.network(
+                        doctor.photoUrl!.trim(),
+                        width: 80,
+                        height: 80,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) =>
+                            const Icon(
+                          Icons.person,
+                          color: ClinicQColors.primaryTeal,
+                          size: 40,
+                        ),
+                      )
+                    : const Icon(
+                        Icons.person,
+                        color: ClinicQColors.primaryTeal,
+                        size: 40,
+                      ),
               ),
             ),
             const SizedBox(width: 16),
