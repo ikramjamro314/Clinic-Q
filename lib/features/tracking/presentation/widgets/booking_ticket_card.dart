@@ -1,17 +1,20 @@
 import 'package:flutter/material.dart';
 import '../../../../app/theme/clinic_q_colors.dart';
+import '../../../../core/widgets/display/clinicq_paid_badge.dart';
 import '../../../doctor/domain/entities/doctor_entity.dart';
 
 class BookingTicketCard extends StatelessWidget {
   final int tokenNumber;
   final String dateText;
   final DoctorEntity doctor;
+  final bool isPaid;
 
   const BookingTicketCard({
     super.key,
     required this.tokenNumber,
     required this.dateText,
     required this.doctor,
+    this.isPaid = false,
   });
 
   @override
@@ -41,14 +44,23 @@ class BookingTicketCard extends StatelessWidget {
             child: Column(
               children: [
                 // Top section: TOKEN, Big Number, Date
-                const Text(
-                  'TOKEN',
-                  style: TextStyle(
-                    color: ClinicQColors.textTertiary,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 2.0,
-                  ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Text(
+                      'TOKEN',
+                      style: TextStyle(
+                        color: ClinicQColors.textTertiary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 2.0,
+                      ),
+                    ),
+                    if (isPaid) ...[
+                      const SizedBox(width: 8),
+                      const ClinicQPaidBadge(isCompact: true),
+                    ],
+                  ],
                 ),
                 const SizedBox(height: 2),
                 Text(

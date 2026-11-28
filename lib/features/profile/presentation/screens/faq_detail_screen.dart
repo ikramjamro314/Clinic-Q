@@ -46,7 +46,7 @@ class FAQDetailScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: [
                     BoxShadow(
-                      color: ClinicQColors.primaryTeal.withOpacity(0.3),
+                      color: ClinicQColors.primaryTeal.withValues(alpha: 0.3),
                       blurRadius: 12,
                       offset: const Offset(0, 4),
                     ),
@@ -84,7 +84,7 @@ class FAQDetailScreen extends StatelessWidget {
                   border: Border.all(color: ClinicQColors.cardBorder),
                   boxShadow: [
                     BoxShadow(
-                      color: ClinicQColors.cardShadow.withOpacity(0.04),
+                      color: ClinicQColors.cardShadow.withValues(alpha: 0.04),
                       blurRadius: 10,
                       offset: const Offset(0, 4),
                     ),

@@ -30,6 +30,8 @@ import '../features/profile/presentation/screens/interest_list_screen.dart';
 import '../features/profile/presentation/screens/terms_and_policy_screen.dart';
 import '../features/profile/presentation/screens/privacy_policy_screen.dart';
 import '../features/profile/presentation/screens/faq_screen.dart';
+import '../features/payment/presentation/screens/safepay_checkout_screen.dart';
+import '../features/payment/presentation/screens/payment_status_screen.dart';
 import '../features/home/presentation/screens/home_screen.dart';
 import '../features/clinic/presentation/screens/clinic_screen.dart';
 import '../features/clinic/presentation/screens/clinic_view_screen.dart';
@@ -446,6 +448,40 @@ final routerProvider = Provider<GoRouter>((ref) {
               token: extra.token,
               selectedDate: extra.selectedDate,
               isToday: extra.isToday,
+            ),
+            transitionType: AppTransitionType.slideLeft,
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.paymentCheckout,
+        pageBuilder: (context, state) {
+          final extra = state.extra as SafepayCheckoutParams?;
+          if (extra == null) {
+            return buildPageWithTransition(
+              state: state,
+              child: const Scaffold(body: Center(child: Text('Invalid State'))),
+            );
+          }
+          return buildPageWithTransition(
+            state: state,
+            child: SafepayCheckoutScreen(params: extra),
+            transitionType: AppTransitionType.slideLeft,
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.paymentStatus,
+        pageBuilder: (context, state) {
+          final tracker = state.uri.queryParameters['tracker'] ?? '';
+          final extra = state.extra;
+          final doctorEntity = extra is DoctorEntity ? extra : null;
+
+          return buildPageWithTransition(
+            state: state,
+            child: PaymentStatusScreen(
+              tracker: tracker,
+              initialDoctor: doctorEntity,
             ),
             transitionType: AppTransitionType.slideLeft,
           );

@@ -33,6 +33,8 @@ class AppRoutes {
   static const String tracking = '/tracking/:id';
   static const String trackingCompleted = '/tracking/:id/completed';
   static const String queue = '/queue';
+  static const String paymentCheckout = '/payment/checkout';
+  static const String paymentStatus = '/payment/status';
 
   static String forgotPasswordWithEmail({String? email}) {
     if (email != null && email.trim().isNotEmpty) {

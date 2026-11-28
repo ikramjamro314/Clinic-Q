@@ -176,7 +176,7 @@ Widget _buildNoActiveTokenBody(BuildContext context) {
           Container(
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
-              color: ClinicQColors.primaryTeal.withOpacity(0.08),
+              color: ClinicQColors.primaryTeal.withValues(alpha: 0.08),
               shape: BoxShape.circle,
             ),
             child: const Icon(
@@ -309,88 +309,169 @@ class _TrackingBody extends ConsumerWidget {
     return TimeUtils.formatDateTimeTo12Hour(dateTime, includeSeconds: true);
   }
 
-  void _showCancelDialog(BuildContext context, WidgetRef ref) {
+  void _showCancelDialog(
+    BuildContext context,
+    WidgetRef ref, {
+    int? paidAmount,
+  }) {
+    final formattedFee = (paidAmount != null && paidAmount > 0)
+        ? 'PKR ${paidAmount.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]},')}'
+        : 'PKR 1,500';
+
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text(
-          'Cancel Appointment',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
-        content: const Text(
-          'Are you sure you want to cancel this appointment token? This action cannot be undone.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text(
-              'No, Keep It',
-              style: TextStyle(color: ClinicQColors.textSecondary),
-            ),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: ClinicQColors.errorIcon,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        titlePadding: const EdgeInsets.fromLTRB(22, 22, 22, 12),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 22),
+        actionsPadding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: const BoxDecoration(
+                color: Color(0xFFFEE2E2),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.warning_amber_rounded,
+                color: Color(0xFFDC2626),
+                size: 22,
               ),
             ),
-            onPressed: () async {
-              final container = ProviderScope.containerOf(context);
-              final scaffoldMessenger = ScaffoldMessenger.of(context);
-              final router = GoRouter.of(context);
-
-              // Dismiss confirmation dialog first
-              Navigator.pop(ctx);
-
-              // Show loading overlay
-              showDialog(
-                context: context,
-                barrierDismissible: false,
-                builder: (BuildContext loadingContext) {
-                  return const Center(child: ClinicQLoader());
-                },
-              );
-
-              final trackingNotifier = container.read(
-                trackingViewModelProvider(tokenId).notifier,
-              );
-              final success = await trackingNotifier.cancelTrackingToken();
-
-              // Dismiss loading dialog
-              if (context.mounted) {
-                Navigator.of(context, rootNavigator: true).pop();
-              }
-
-              if (success) {
-                container.invalidate(activeTokenLookupProvider);
-                scaffoldMessenger.showSnackBar(
-                  SnackBar(
-                    content: Text('Appointment cancelled successfully.'),
-                  ),
-                );
-                router.go(AppRoutes.home);
-              } else {
-                scaffoldMessenger.showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      container
-                              .read(trackingViewModelProvider(tokenId))
-                              .errorMessage ??
-                          'Failed to cancel appointment.',
-                    ),
-                    backgroundColor: ClinicQColors.errorIcon,
-                  ),
-                );
-              }
-            },
-            child: const Text(
-              'Yes, Cancel',
-              style: TextStyle(color: Colors.white),
+            const SizedBox(width: 12),
+            const Expanded(
+              child: Text(
+                'Cancel Appointment?',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: ClinicQColors.textPrimary,
+                ),
+              ),
             ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Prominent Non-Refundable Warning Box
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFEF2F2),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFFFECACA), width: 1.2),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.only(top: 2),
+                    child: Icon(
+                      Icons.error_outline_rounded,
+                      color: Color(0xFFB91C1C),
+                      size: 18,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'You paid $formattedFee online. This fee is non-refundable and will not be returned.',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF991B1B),
+                        height: 1.4,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Are you sure you want to cancel this appointment token? Your spot in the queue will be lost and this action cannot be undone.',
+              style: TextStyle(
+                fontSize: 13,
+                color: ClinicQColors.textSecondary,
+                height: 1.4,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ClinicQButton(
+                label: 'No, Keep It',
+                gradient: ClinicQColors.gradientPrimary,
+                height: 44,
+                onPressed: () => Navigator.pop(ctx),
+              ),
+              const SizedBox(height: 8),
+              ClinicQOutlinedButton(
+                label: 'Yes, Cancel Appointment',
+                borderColor: const Color(0xFFFECACA),
+                textColor: const Color(0xFFDC2626),
+                height: 40,
+                onPressed: () async {
+                  final container = ProviderScope.containerOf(context);
+                  final scaffoldMessenger = ScaffoldMessenger.of(context);
+                  final router = GoRouter.of(context);
+
+                  // Dismiss confirmation dialog first
+                  Navigator.pop(ctx);
+
+                  // Show loading overlay
+                  showDialog(
+                    context: context,
+                    barrierDismissible: false,
+                    builder: (BuildContext loadingContext) {
+                      return const Center(child: ClinicQLoader());
+                    },
+                  );
+
+                  final trackingNotifier = container.read(
+                    trackingViewModelProvider(tokenId).notifier,
+                  );
+                  final success = await trackingNotifier.cancelTrackingToken();
+
+                  // Dismiss loading dialog
+                  if (context.mounted) {
+                    Navigator.of(context, rootNavigator: true).pop();
+                  }
+
+                  if (success) {
+                    container.invalidate(activeTokenLookupProvider);
+                    scaffoldMessenger.showSnackBar(
+                      const SnackBar(
+                        content: Text('Appointment cancelled successfully.'),
+                      ),
+                    );
+                    router.go(AppRoutes.home);
+                  } else {
+                    scaffoldMessenger.showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          container
+                                  .read(trackingViewModelProvider(tokenId))
+                                  .errorMessage ??
+                              'Failed to cancel appointment.',
+                        ),
+                        backgroundColor: ClinicQColors.errorIcon,
+                      ),
+                    );
+                  }
+                },
+              ),
+            ],
           ),
         ],
       ),
@@ -443,6 +524,11 @@ class _TrackingBody extends ConsumerWidget {
         .tokens
         .where((t) => t.id == tokenId)
         .firstOrNull;
+    final int? paidFee =
+        knownToken?.payment?.amountPkr ??
+        (doctorAsync.value != null && doctorAsync.value!.price > 0
+            ? doctorAsync.value!.price.toInt()
+            : null);
     final isTokenDead =
         (snapshot?.isClosed ?? false) ||
         (knownToken != null && knownToken.isClosedStatus);
@@ -509,11 +595,15 @@ class _TrackingBody extends ConsumerWidget {
                             (snapshot.isQueueActive ||
                                 snapshot.currentTokenNumber > 0 ||
                                 snapshot.status.toLowerCase() == 'serving' ||
-                                snapshot.status.toLowerCase() == 'in_progress' ||
+                                snapshot.status.toLowerCase() ==
+                                    'in_progress' ||
                                 snapshot.status.toLowerCase() == 'called' ||
-                                snapshot.queueStatus?.toUpperCase() == 'ACTIVE' ||
-                                snapshot.queueStatus?.toUpperCase() == 'RUNNING' ||
-                                snapshot.queueStatus?.toUpperCase() == 'OPEN') &&
+                                snapshot.queueStatus?.toUpperCase() ==
+                                    'ACTIVE' ||
+                                snapshot.queueStatus?.toUpperCase() ==
+                                    'RUNNING' ||
+                                snapshot.queueStatus?.toUpperCase() ==
+                                    'OPEN') &&
                             !snapshot.isQueuePaused;
 
                         if (!isQueueRunning && snapshot != null) {
@@ -622,8 +712,11 @@ class _TrackingBody extends ConsumerWidget {
                                     label: 'Cancel my token',
                                     borderColor: const Color(0xFFFECACA),
                                     textColor: const Color(0xFFDC2626),
-                                    onPressed: () =>
-                                        _showCancelDialog(context, ref),
+                                    onPressed: () => _showCancelDialog(
+                                      context,
+                                      ref,
+                                      paidAmount: paidFee,
+                                    ),
                                   ),
                                 ),
                             ],
@@ -658,7 +751,6 @@ class _TrackingBody extends ConsumerWidget {
                                 nowServingNumber: snapshot.currentTokenNumber,
                                 yourTokenNumber: snapshot.yourTokenNumber,
                                 label: 'Your token',
-
                               ),
                               const SizedBox(height: 14),
 
@@ -728,8 +820,11 @@ class _TrackingBody extends ConsumerWidget {
                                   label: 'Cancel my token',
                                   borderColor: const Color(0xFFFECACA),
                                   textColor: const Color(0xFFDC2626),
-                                  onPressed: () =>
-                                      _showCancelDialog(context, ref),
+                                  onPressed: () => _showCancelDialog(
+                                    context,
+                                    ref,
+                                    paidAmount: paidFee,
+                                  ),
                                 ),
                               ),
                           ],

@@ -19,6 +19,7 @@ class TokenModel extends Token {
     super.estimatedTime,
     super.estimatedWaitMinutes,
     super.appointmentDate,
+    super.payment,
     super.isFromCache = false,
     super.cacheError,
   });
@@ -104,6 +105,22 @@ class TokenModel extends Token {
         json['appointment_date'] as String? ??
         json['date'] as String?;
 
+    TokenPaymentInfo? parsedPayment;
+    if (json['payment'] is Map<String, dynamic>) {
+      parsedPayment = TokenPaymentInfo.fromJson(json['payment'] as Map<String, dynamic>);
+    } else if (json['payment_status'] != null || json['paymentStatus'] != null) {
+      final amt = json['amountPkr'] as int? ??
+          json['amount_pkr'] as int? ??
+          json['fee'] as int? ??
+          json['amount'] as int? ??
+          (json['amount'] != null ? int.tryParse(json['amount'].toString()) : null);
+      parsedPayment = TokenPaymentInfo(
+        status: (json['payment_status'] ?? json['paymentStatus'])?.toString(),
+        provider: (json['payment_provider'] ?? json['paymentProvider'])?.toString(),
+        amountPkr: amt,
+      );
+    }
+
     return TokenModel(
       id: json['id'] as String? ?? json['_id'] as String? ?? json['tokenId'] as String? ?? '',
       doctorId: parsedDoctorId,
@@ -125,6 +142,7 @@ class TokenModel extends Token {
       estimatedTime: parsedEstimatedTime,
       estimatedWaitMinutes: parsedEstimatedWaitMinutes,
       appointmentDate: parsedAppointmentDate,
+      payment: parsedPayment,
     );
   }
 
@@ -147,6 +165,7 @@ class TokenModel extends Token {
       'estimatedTime': estimatedTime,
       'estimatedWaitMinutes': estimatedWaitMinutes,
       'appointmentDate': appointmentDate,
+      if (payment != null) 'payment': payment!.toJson(),
     };
   }
 }

@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
 import '../../../../app/theme/clinic_q_colors.dart';
 import '../../../../core/utils/time_utils.dart';
+import '../../../../core/widgets/display/clinicq_paid_badge.dart';
 import '../../../doctor/domain/entities/doctor_entity.dart';
 
 class UpcomingTokenCard extends StatelessWidget {
   final int tokenNumber;
   final DoctorEntity? doctor;
   final String? customStartTime;
+  final bool isPaid;
 
   const UpcomingTokenCard({
     super.key,
     required this.tokenNumber,
     this.doctor,
     this.customStartTime,
+    this.isPaid = false,
   });
 
   String _getDoctorInitials(String name) {
@@ -60,14 +63,22 @@ class UpcomingTokenCard extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'YOUR TOKEN',
-                    style: TextStyle(
-                      color: ClinicQColors.lightTeal,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.0,
-                    ),
+                  Row(
+                    children: [
+                      const Text(
+                        'YOUR TOKEN',
+                        style: TextStyle(
+                          color: ClinicQColors.lightTeal,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.0,
+                        ),
+                      ),
+                      if (isPaid) ...[
+                        const SizedBox(width: 8),
+                        const ClinicQPaidBadge(isCompact: true),
+                      ],
+                    ],
                   ),
                   const SizedBox(height: 2),
                   Text(

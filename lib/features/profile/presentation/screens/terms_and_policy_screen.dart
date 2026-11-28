@@ -71,6 +71,23 @@ class TermsAndPolicyScreen extends ConsumerWidget {
               },
             ),
             ProfileMenuItem(
+              icon: Icons.payments_outlined,
+              title: 'Payment & refund policy',
+              onTap: () async {
+                final content = await repo.getPaymentAndRefundPolicy();
+                if (context.mounted) {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => StaticContentScreen(
+                        title: 'Payment & refund policy',
+                        content: content,
+                      ),
+                    ),
+                  );
+                }
+              },
+            ),
+            ProfileMenuItem(
               icon: Icons.rule_folder_outlined,
               title: 'Regulations on booking activities',
               onTap: () async {

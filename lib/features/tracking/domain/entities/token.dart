@@ -1,6 +1,37 @@
 import 'package:flutter/foundation.dart';
 
 @immutable
+class TokenPaymentInfo {
+  final String? status;
+  final String? provider;
+  final int? amountPkr;
+
+  const TokenPaymentInfo({this.status, this.provider, this.amountPkr});
+
+  bool get isPaid => status?.toLowerCase().trim() == 'paid';
+
+  factory TokenPaymentInfo.fromJson(Map<String, dynamic> json) {
+    return TokenPaymentInfo(
+      status: json['status'] as String?,
+      provider: json['provider'] as String?,
+      amountPkr:
+          json['amountPkr'] as int? ??
+          json['amount_pkr'] as int? ??
+          json['amount'] as int? ??
+          (json['amount'] != null
+              ? int.tryParse(json['amount'].toString())
+              : null),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'status': status,
+    'provider': provider,
+    'amountPkr': amountPkr,
+  };
+}
+
+@immutable
 class Token {
   final String id;
   final String doctorId;
@@ -21,6 +52,7 @@ class Token {
   final String? estimatedTime;
   final int? estimatedWaitMinutes;
   final String? appointmentDate;
+  final TokenPaymentInfo? payment;
 
   // Cache-aside status fields
   final bool isFromCache;
@@ -44,6 +76,7 @@ class Token {
     this.estimatedTime,
     this.estimatedWaitMinutes,
     this.appointmentDate,
+    this.payment,
     this.isFromCache = false,
     this.cacheError,
   });
@@ -105,6 +138,7 @@ class Token {
     String? estimatedTime,
     int? estimatedWaitMinutes,
     String? appointmentDate,
+    TokenPaymentInfo? payment,
     bool? isFromCache,
     String? cacheError,
   }) {
@@ -126,6 +160,7 @@ class Token {
       estimatedTime: estimatedTime ?? this.estimatedTime,
       estimatedWaitMinutes: estimatedWaitMinutes ?? this.estimatedWaitMinutes,
       appointmentDate: appointmentDate ?? this.appointmentDate,
+      payment: payment ?? this.payment,
       isFromCache: isFromCache ?? this.isFromCache,
       cacheError: cacheError ?? this.cacheError,
     );

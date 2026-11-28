@@ -54,11 +54,19 @@ class ApiResponse {
           );
         }
 
-        if (errorCode == 'SHIFT_LIMIT_REACHED') {
+        if (errorCode == 'SHIFT_LIMIT_REACHED' || errorCode == 'SHIFT_ENDED') {
           throw ServerException(
             errorMessage.isNotEmpty && errorMessage != 'API operation failed.'
                 ? errorMessage
-                : "The doctor's schedule for this date is full.",
+                : "The doctor's shift for this date has ended or reached capacity.",
+          );
+        }
+
+        if (errorCode == 'PAYMENT_REQUIRED') {
+          throw ServerException(
+            errorMessage.isNotEmpty && errorMessage != 'API operation failed.'
+                ? errorMessage
+                : 'PAYMENT_REQUIRED',
           );
         }
 

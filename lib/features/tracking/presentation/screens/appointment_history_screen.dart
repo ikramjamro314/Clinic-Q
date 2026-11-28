@@ -5,6 +5,7 @@ import '../../../../app/theme/clinic_q_colors.dart';
 import '../../../../core/utils/time_utils.dart';
 import '../../../../core/widgets/feedback/clinicq_error_widget.dart';
 import '../../../../core/widgets/feedback/clinicq_loader.dart';
+import '../../../../core/widgets/display/clinicq_paid_badge.dart';
 import '../../../doctor/domain/entities/doctor_entity.dart';
 import '../../../doctor/presentation/doctor_providers.dart';
 import '../../../auth/presentation/auth_providers.dart';
@@ -297,6 +298,10 @@ class _AppointmentHistoryCard extends ConsumerWidget {
                             ],
                           ),
                         ),
+                        if (token.payment?.isPaid == true) ...[
+                          const ClinicQPaidBadge(isCompact: true),
+                          const SizedBox(width: 8),
+                        ],
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 10,
