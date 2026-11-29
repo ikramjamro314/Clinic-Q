@@ -3,6 +3,7 @@ import 'package:drift/drift.dart' as d;
 
 import '../../../../core/error/exception_mapper.dart';
 import '../../../../core/local/app_database.dart';
+import '../../../../core/utils/json_list_parser.dart';
 import '../../domain/entities/clinic_entity.dart';
 import '../../domain/repositories/clinic_repository.dart';
 import '../local/clinic_local_data_source.dart';
@@ -21,6 +22,44 @@ class ClinicRepositoryImpl implements ClinicRepository {
     return difference.inHours < 24;
   }
 
+  List<ClinicEntity> _deduplicateClinics(List<ClinicEntity> clinics) {
+    final seenIds = <String>{};
+    final seenNames = <String>{};
+    final unique = <ClinicEntity>[];
+
+    for (final clinic in clinics) {
+      final id = clinic.id.trim();
+      final name = clinic.name.trim().toLowerCase().replaceAll(
+        RegExp(r'\s+'),
+        ' ',
+      );
+      final address = clinic.address.trim().toLowerCase().replaceAll(
+        RegExp(r'\s+'),
+        ' ',
+      );
+
+      // Check ID duplication
+      if (id.isNotEmpty && seenIds.contains(id)) {
+        continue;
+      }
+
+      // Check Name & Address duplication (or same name if address is generic/empty)
+      final nameKey = address.isNotEmpty ? '$name|$address' : name;
+      if (name.isNotEmpty &&
+          (seenNames.contains(nameKey) || seenNames.contains(name))) {
+        continue;
+      }
+
+      if (id.isNotEmpty) seenIds.add(id);
+      if (name.isNotEmpty) {
+        seenNames.add(nameKey);
+        seenNames.add(name);
+      }
+      unique.add(clinic);
+    }
+    return unique;
+  }
+
   @override
   Future<List<ClinicEntity>> getAllClinics({
     String? city,
@@ -35,7 +74,9 @@ class ClinicRepositoryImpl implements ClinicRepository {
       debugPrint(
         '[ClinicRepository] Cache is fresh (<24h) — serving from CACHE',
       );
-      var cachedEntities = cachedRows.map((r) => _fromDriftData(r)).toList();
+      var cachedEntities = _deduplicateClinics(
+        cachedRows.map((r) => _fromDriftData(r)).toList(),
+      );
 
       // Perform client-side filtering on cached clinics when cache is valid
       if (city != null && city.trim().isNotEmpty) {
@@ -75,21 +116,24 @@ class ClinicRepositoryImpl implements ClinicRepository {
         search: search,
       );
 
+      final uniqueClinics = _deduplicateClinics(networkClinics);
+
       final hasActiveFilter =
           (city != null && city.trim().isNotEmpty) ||
           (specialty != null && specialty.trim().isNotEmpty) ||
           (search != null && search.trim().isNotEmpty);
 
       if (!hasActiveFilter) {
-        final companions = networkClinics
+        final companions = uniqueClinics
             .map((c) => _toDriftCompanion(c))
             .toList();
+        await _localDataSource.clearCache();
         await _localDataSource.upsertClinics(companions);
         debugPrint(
-          '[ClinicRepository] Fetched from NETWORK and updated cache — ${networkClinics.length} items',
+          '[ClinicRepository] Fetched from NETWORK and updated cache — ${uniqueClinics.length} items',
         );
       }
-      return networkClinics;
+      return uniqueClinics;
     } catch (error) {
       final appEx = mapErrorToException(error);
       debugPrint(
@@ -97,7 +141,9 @@ class ClinicRepositoryImpl implements ClinicRepository {
       );
 
       if (cachedRows.isNotEmpty) {
-        var cachedEntities = cachedRows.map((r) => _fromDriftData(r)).toList();
+        var cachedEntities = _deduplicateClinics(
+          cachedRows.map((r) => _fromDriftData(r)).toList(),
+        );
 
         // Perform client-side filtering on cached clinics when offline
         if (city != null && city.trim().isNotEmpty) {
@@ -227,11 +273,17 @@ class ClinicRepositoryImpl implements ClinicRepository {
   }
 
   ClinicEntity _fromDriftData(ClinicsTableData r) {
+    final parsedSpecialties = parseStringList(r.specialties);
+    final parsedSpecialtyTag = parseStringList(r.specialtyTag);
     return ClinicEntity(
       id: r.id,
       name: r.name,
       imageUrl: r.imageUrl,
-      specialtyTag: r.specialtyTag,
+      specialtyTag: parsedSpecialtyTag.isNotEmpty
+          ? parsedSpecialtyTag.first
+          : (parsedSpecialties.isNotEmpty
+                ? parsedSpecialties.first
+                : 'General'),
       rating: r.rating,
       reviewCount: r.reviewCount,
       openingHours: r.openingHours,
@@ -253,15 +305,9 @@ class ClinicRepositoryImpl implements ClinicRepository {
       website: r.website,
       openTime: r.openTime,
       closeTime: r.closeTime,
-      workingDays: r.workingDays != null && r.workingDays!.isNotEmpty
-          ? r.workingDays!.split(',')
-          : const [],
-      specialties: r.specialties != null && r.specialties!.isNotEmpty
-          ? r.specialties!.split(',')
-          : const [],
-      facilities: r.facilities != null && r.facilities!.isNotEmpty
-          ? r.facilities!.split(',')
-          : const [],
+      workingDays: parseStringList(r.workingDays),
+      specialties: parsedSpecialties,
+      facilities: parseStringList(r.facilities),
       emergencyServices: r.emergencyServices,
       createdAt: r.createdAt,
       updatedAt: r.updatedAt,

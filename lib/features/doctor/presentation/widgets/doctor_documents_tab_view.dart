@@ -54,7 +54,9 @@ class DoctorDocumentsTabView extends StatelessWidget {
           iconBgColor: const Color(0xFFEFF6FF),
           iconColor: const Color(0xFF2563EB),
           title: 'Academic Degrees & Fellowship',
-          subtitle: doctor.qualification ?? 'MBBS, FCPS Medicine',
+          subtitle: (doctor.qualification != null && doctor.qualification!.trim().isNotEmpty)
+              ? doctor.qualification!
+              : 'Medical Degree (Verified)',
           refNo: 'Cert. No: FCPS-${doctor.id.length * 1142}',
           statusText: 'Certified',
           statusBg: const Color(0xFFDBEAFE),
@@ -63,9 +65,9 @@ class DoctorDocumentsTabView extends StatelessWidget {
         ),
         const SizedBox(height: 12),
 
-        // Document 3: Hospital Practice Accreditation
+        // Document 3: Clinic Practice Accreditation
         _buildDocCard(
-          icon: Icons.local_hospital_rounded,
+          icon: Icons.apartment_rounded,
           iconBgColor: const Color(0xFFF5F3FF),
           iconColor: const Color(0xFF7C3AED),
           title: 'Clinical Privileges Accreditation',

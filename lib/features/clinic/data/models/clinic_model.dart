@@ -1,3 +1,4 @@
+import '../../../../core/utils/json_list_parser.dart';
 import '../../domain/entities/clinic_entity.dart';
 
 class ClinicModel extends ClinicEntity {
@@ -35,50 +36,92 @@ class ClinicModel extends ClinicEntity {
     super.updatedAt,
   });
 
-  static List<String> _parseList(dynamic field) {
-    if (field is List) {
-      return List<String>.from(field.map((e) => e.toString()));
-    } else if (field is String) {
-      if (field.trim().isEmpty) return const [];
-      return field.split(',').map((e) => e.trim()).toList();
-    }
-    return const [];
-  }
-
   factory ClinicModel.fromJson(Map<String, dynamic> json) {
-    final rawSpecialties = json['specialties'] is List
-        ? List<String>.from(json['specialties'] as List)
-        : const <String>[];
-    final rawWorkingDays = json['workingDays'] is List
-        ? List<String>.from(json['workingDays'] as List)
-        : const <String>[];
-    final rawFacilities = json['facilities'] is List
-        ? List<String>.from(json['facilities'] as List)
-        : const <String>[];
+    final rawSpecialties = parseStringList(json['specialties']);
+    final rawWorkingDays = parseStringList(json['workingDays']);
+    final rawFacilities = parseStringList(json['facilities']);
 
     final open = json['openTime'] as String? ?? '';
     final close = json['closeTime'] as String? ?? '';
     final computedOpeningHours = (open.isNotEmpty && close.isNotEmpty)
         ? '${rawWorkingDays.isNotEmpty ? rawWorkingDays.join(', ') : 'Daily'}: $open - $close'
-        : '09:00 - 21:00';
+        : (json['openingHours'] as String? ?? '09:00 - 21:00');
 
-    final clinicTitle = json['clinicName'] as String? ?? '';
+    final clinicTitle = (json['clinicName'] as String?)?.trim().isNotEmpty == true
+        ? (json['clinicName'] as String).trim()
+        : ((json['name'] as String?)?.trim().isNotEmpty == true
+            ? (json['name'] as String).trim()
+            : 'Clinic');
+
+    final rawImageUrl = json['imageUrl'] as String? ??
+        json['photoUrl'] as String? ??
+        json['image'] as String? ??
+        json['logo'] as String?;
+
+    final ratingVal = (json['rating'] as num?)?.toDouble() ??
+        (json['avgRating'] as num?)?.toDouble() ??
+        0.0;
+
+    final reviewCountVal = (json['reviewCount'] as num?)?.toInt() ??
+        (json['totalReviews'] as num?)?.toInt() ??
+        (json['reviewsCount'] as num?)?.toInt() ??
+        0;
+
+    final doctorCountVal = (json['doctorCount'] as num?)?.toInt() ??
+        (json['totalDoctors'] as num?)?.toInt() ??
+        (json['doctors'] is List ? (json['doctors'] as List).length : 0);
+
+    final phoneVal = json['phone'] as String? ??
+        json['phoneNumber'] as String? ??
+        json['contactNumber'] as String? ??
+        '';
+
+    final patientCountVal = json['patientCount'] as String? ??
+        (reviewCountVal > 0 ? '${reviewCountVal * 3}+' : '50+');
+
+    final specialistCountVal = json['specialistCount'] as String? ??
+        (rawSpecialties.isNotEmpty ? '${rawSpecialties.length}' : '1+');
+
+    final yearsExpVal = json['yearsExperience'] as String? ??
+        (json['experienceYears'] != null
+            ? '${json['experienceYears']}Yrs+'
+            : '5Yrs+');
+
+    bool isOpenVal = true;
+    if (json['isOpen'] != null) {
+      isOpenVal = json['isOpen'] as bool;
+    } else if (rawWorkingDays.isNotEmpty) {
+      const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      final todayName = weekdays[DateTime.now().weekday - 1];
+      final worksToday = rawWorkingDays.any(
+        (d) =>
+            d.toLowerCase().startsWith(todayName.toLowerCase().substring(0, 3)),
+      );
+      isOpenVal = worksToday;
+    }
+
+    final parsedId = (json['id'] ??
+            json['_id'] ??
+            json['clinicId'] ??
+            json['clinic_id'])
+        ?.toString() ??
+        '';
 
     return ClinicModel(
-      id: json['id'] as String? ?? '',
+      id: parsedId,
       name: clinicTitle,
-      imageUrl: null,
+      imageUrl: rawImageUrl,
       specialtyTag: rawSpecialties.isNotEmpty ? rawSpecialties.first : 'General',
-      rating: 4.8,
-      reviewCount: 120,
+      rating: ratingVal,
+      reviewCount: reviewCountVal,
       openingHours: computedOpeningHours,
       address: json['address'] as String? ?? '',
-      doctorCount: 3,
-      phone: json['phone'] as String? ?? '',
-      patientCount: '100+',
-      specialistCount: '${rawSpecialties.length}+',
-      yearsExperience: '5Yrs+',
-      isOpen: true,
+      doctorCount: doctorCountVal,
+      phone: phoneVal,
+      patientCount: patientCountVal,
+      specialistCount: specialistCountVal,
+      yearsExperience: yearsExpVal,
+      isOpen: isOpenVal,
       ownerId: json['ownerId'] as String?,
       clinicName: clinicTitle,
       tagline: json['tagline'] as String?,

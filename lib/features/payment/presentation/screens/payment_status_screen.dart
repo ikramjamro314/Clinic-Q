@@ -146,7 +146,7 @@ class _PaymentStatusScreenState extends ConsumerState<PaymentStatusScreen>
       ref.read(paymentRepositoryProvider).clearActiveHold(user.id);
       ref.read(paymentViewModelProvider.notifier).clearActiveHold(user.id);
     }
-    if (Navigator.of(context).canPop()) {
+    if (context.canPop()) {
       context.pop();
     } else {
       context.go('/home');

@@ -103,6 +103,37 @@ class BookingDateUtils {
     return false;
   }
 
+  /// Checks whether a doctor's shift has ended for today based on their endTime.
+  static bool hasDoctorShiftEnded(DoctorEntity doctor, DateTime now) {
+    if (doctor.endTime == null || doctor.endTime!.trim().isEmpty) {
+      return false;
+    }
+    try {
+      final trimmed = doctor.endTime!.trim();
+      final amPmRegex = RegExp(r'^(\d{1,2}):(\d{2})\s*(AM|PM|am|pm)$');
+      final match = amPmRegex.firstMatch(trimmed);
+      if (match != null) {
+        int hour = int.parse(match.group(1)!);
+        final minute = int.parse(match.group(2)!);
+        final isPm = match.group(3)!.toUpperCase() == 'PM';
+        if (isPm && hour < 12) hour += 12;
+        if (!isPm && hour == 12) hour = 0;
+        final endDateTime = DateTime(now.year, now.month, now.day, hour, minute);
+        return now.isAfter(endDateTime);
+      }
+      final parts24 = trimmed.split(':');
+      if (parts24.length >= 2) {
+        final hour = int.tryParse(parts24[0]);
+        final minute = int.tryParse(parts24[1]);
+        if (hour != null && minute != null) {
+          final endDateTime = DateTime(now.year, now.month, now.day, hour, minute);
+          return now.isAfter(endDateTime);
+        }
+      }
+    } catch (_) {}
+    return false;
+  }
+
   /// Formats date for top of Today screen: "Today, Thursday 8 Oct"
   static String formatTodayHeader(DateTime date) {
     final weekday = weekdayNames[date.weekday - 1];
@@ -188,8 +219,8 @@ class BookingDateUtils {
         // Only add if we haven't seen this weekday already in the 3-day set
         if (!seenWeekdays.contains(weekdayIndex)) {
           seenWeekdays.add(weekdayIndex);
-          // Connect to doctor token capacity
-          final availableTokens = (maxTokens * 0.75).round();
+          // Default to doctor's full daily token capacity when slots have not been reserved
+          final availableTokens = maxTokens;
           final isSingleDay = doctor.workingDays.length == 1;
           final weekdayName = weekdayNames[weekdayIndex - 1];
           final statusPrefix =

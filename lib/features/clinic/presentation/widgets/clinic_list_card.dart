@@ -39,13 +39,34 @@ class ClinicListCard extends StatelessWidget {
                       topRight: Radius.circular(16),
                     ),
                   ),
-                  child: const Center(
-                    child: Icon(
-                      Icons.apartment_rounded,
-                      color: ClinicQColors.iconDisabled,
-                      size: 48,
-                    ),
-                  ),
+                  child: clinic.imageUrl != null && clinic.imageUrl!.isNotEmpty
+                      ? ClipRRect(
+                          borderRadius: const BorderRadius.only(
+                            topLeft: Radius.circular(16),
+                            topRight: Radius.circular(16),
+                          ),
+                          child: Image.network(
+                            clinic.imageUrl!,
+                            width: double.infinity,
+                            height: 140,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) =>
+                                const Center(
+                                  child: Icon(
+                                    Icons.apartment_rounded,
+                                    color: ClinicQColors.iconDisabled,
+                                    size: 48,
+                                  ),
+                                ),
+                          ),
+                        )
+                      : const Center(
+                          child: Icon(
+                            Icons.apartment_rounded,
+                            color: ClinicQColors.iconDisabled,
+                            size: 48,
+                          ),
+                        ),
                 ),
                 // Specialty Badge
                 Positioned(
@@ -57,9 +78,8 @@ class ClinicListCard extends StatelessWidget {
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: ClinicQColors.specialtyTagBackground.withOpacity(
-                        0.9,
-                      ),
+                      color: ClinicQColors.specialtyTagBackground
+                          .withValues(alpha: 0.9),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
@@ -92,33 +112,37 @@ class ClinicListCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
 
-                  // Rating Row
+                  // Rating and Hours Row
                   Row(
                     children: [
-                      const Icon(
-                        Icons.star_rounded,
-                        color: ClinicQColors.starFilled,
-                        size: 16,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        clinic.rating.toStringAsFixed(1),
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: ClinicQColors.textPrimary,
+                      if (clinic.rating > 0) ...[
+                        const Icon(
+                          Icons.star_rounded,
+                          color: ClinicQColors.starFilled,
+                          size: 16,
                         ),
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        '(${clinic.reviewCount})',
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                          color: ClinicQColors.textSecondary,
+                        const SizedBox(width: 4),
+                        Text(
+                          clinic.rating.toStringAsFixed(1),
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: ClinicQColors.textPrimary,
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 16),
+                        if (clinic.reviewCount > 0) ...[
+                          const SizedBox(width: 4),
+                          Text(
+                            '(${clinic.reviewCount})',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                              color: ClinicQColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(width: 14),
+                      ],
 
                       // Hours
                       const Icon(
@@ -154,7 +178,11 @@ class ClinicListCard extends StatelessWidget {
                       const SizedBox(width: 4),
                       Expanded(
                         child: Text(
-                          clinic.address,
+                          clinic.address.isNotEmpty
+                              ? (clinic.city != null && clinic.city!.isNotEmpty
+                                  ? '${clinic.address}, ${clinic.city}'
+                                  : clinic.address)
+                              : (clinic.city ?? 'Location not specified'),
                           style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w500,
@@ -179,38 +207,50 @@ class ClinicListCard extends StatelessWidget {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            '${clinic.doctorCount} doctors available',
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w500,
-                              color: ClinicQColors.textPrimary,
+                          if (clinic.doctorCount > 0)
+                            Text(
+                              '${clinic.doctorCount} ${clinic.doctorCount == 1 ? 'doctor' : 'doctors'} available',
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                                color: ClinicQColors.textPrimary,
+                              ),
+                            )
+                          else if (clinic.specialties.isNotEmpty)
+                            Text(
+                              clinic.specialties.first,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                                color: ClinicQColors.textPrimary,
+                              ),
                             ),
+                          const SizedBox(height: 4),
+                          Row(
+                            children: [
+                              Container(
+                                width: 6,
+                                height: 6,
+                                decoration: BoxDecoration(
+                                  color: clinic.isOpen
+                                      ? ClinicQColors.successIcon
+                                      : const Color(0xFFDC2626),
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                clinic.isOpen ? 'Open Now' : 'Closed',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: clinic.isOpen
+                                      ? ClinicQColors.successText
+                                      : const Color(0xFFDC2626),
+                                ),
+                              ),
+                            ],
                           ),
-                          if (clinic.isOpen) ...[
-                            const SizedBox(height: 4),
-                            Row(
-                              children: [
-                                Container(
-                                  width: 6,
-                                  height: 6,
-                                  decoration: const BoxDecoration(
-                                    color: ClinicQColors.successIcon,
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                const Text(
-                                  'Open Now',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: ClinicQColors.successText,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
                         ],
                       ),
 
@@ -221,10 +261,10 @@ class ClinicListCard extends StatelessWidget {
                           vertical: 8,
                         ),
                         decoration: BoxDecoration(
-                          color: ClinicQColors.primaryTeal.withOpacity(0.1),
+                          color: ClinicQColors.primaryTeal.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
-                            color: ClinicQColors.primaryTeal.withOpacity(0.2),
+                            color: ClinicQColors.primaryTeal.withValues(alpha: 0.2),
                           ),
                         ),
                         child: const Row(

@@ -145,17 +145,8 @@ class AllDoctorCard extends StatelessWidget {
                       const SizedBox(width: 8),
 
                       // Price
-                      const Text(
-                        '\$',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: ClinicQColors.primaryTeal,
-                        ),
-                      ),
-                      const SizedBox(width: 2),
                       Text(
-                        'Rs ${doctor.price.toInt()}',
+                        'Rs. ${doctor.price.toInt()}',
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,

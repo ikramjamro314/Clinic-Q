@@ -164,32 +164,66 @@ class ClinicViewScreen extends ConsumerWidget {
                   background: Stack(
                     fit: StackFit.expand,
                     children: [
-                      DecoratedBox(
+                      Container(
                         decoration: BoxDecoration(
-                          color: ClinicQColors.secondaryBackground,
-                          image:
-                              clinic.imageUrl != null &&
+                          gradient: const LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              Color(0xFF0F766E),
+                              Color(0xFF0D9488),
+                              Color(0xFF14B8A6),
+                            ],
+                          ),
+                          image: clinic.imageUrl != null &&
                                   clinic.imageUrl!.isNotEmpty
                               ? DecorationImage(
                                   image: NetworkImage(clinic.imageUrl!),
                                   fit: BoxFit.cover,
                                 )
-                              : const DecorationImage(
-                                  image: NetworkImage(
-                                    'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?q=80&w=2053&auto=format&fit=crop',
-                                  ),
-                                  fit: BoxFit.cover,
+                              : null,
+                        ),
+                        child: (clinic.imageUrl == null ||
+                                clinic.imageUrl!.isEmpty)
+                            ? Center(
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.all(16),
+                                      decoration: BoxDecoration(
+                                        color:
+                                            Colors.white.withValues(alpha: 0.2),
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: const Icon(
+                                        Icons.apartment_rounded,
+                                        color: Colors.white,
+                                        size: 48,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 24.0,
+                                      ),
+                                      child: Text(
+                                        clinic.name,
+                                        textAlign: TextAlign.center,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                        ),
+                              )
+                            : null,
                       ),
-                      if (clinic.imageUrl == null || clinic.imageUrl!.isEmpty)
-                        const Center(
-                          child: Icon(
-                            Icons.apartment_rounded,
-                            color: ClinicQColors.iconDisabled,
-                            size: 64,
-                          ),
-                        ),
                     ],
                   ),
                 ),
@@ -259,95 +293,240 @@ class ClinicViewScreen extends ConsumerWidget {
                               ],
                             ),
                             const SizedBox(height: 16),
-                            Row(
-                              children: [
-                                const Icon(
-                                  Icons.star_rounded,
-                                  color: ClinicQColors.starFilled,
-                                  size: 20,
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  clinic.rating.toStringAsFixed(1),
-                                  style: const TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w700,
-                                    color: ClinicQColors.textPrimary,
+                            if (clinic.rating > 0)
+                              Row(
+                                children: [
+                                  const Icon(
+                                    Icons.star_rounded,
+                                    color: ClinicQColors.starFilled,
+                                    size: 20,
                                   ),
-                                ),
-                                const SizedBox(width: 6),
-                                const Text(
-                                  'Rating',
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w500,
-                                    color: ClinicQColors.textSecondary,
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    clinic.rating.toStringAsFixed(1),
+                                    style: const TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w700,
+                                      color: ClinicQColors.textPrimary,
+                                    ),
                                   ),
-                                ),
-                              ],
-                            ),
+                                  if (clinic.reviewCount > 0) ...[
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      '(${clinic.reviewCount} ${clinic.reviewCount == 1 ? 'review' : 'reviews'})',
+                                      style: const TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w500,
+                                        color: ClinicQColors.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              )
+                            else
+                              Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: ClinicQColors.secondaryBackground,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: const Text(
+                                      'New Clinic',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: ClinicQColors.primaryTeal,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             const SizedBox(height: 16),
                             _buildInfoRow(
                               Icons.location_on_outlined,
-                              clinic.address,
+                              clinic.address.isNotEmpty
+                                  ? (clinic.city != null && clinic.city!.isNotEmpty
+                                      ? '${clinic.address}, ${clinic.city}'
+                                      : clinic.address)
+                                  : (clinic.city ?? 'Location not specified'),
                             ),
                             const SizedBox(height: 12),
                             _buildInfoRow(
                               Icons.access_time,
                               clinic.openingHours,
                             ),
-                            const SizedBox(height: 12),
-                            InkWell(
-                              onTap: () =>
-                                  _launchPhoneDialer(context, clinic.phone),
-                              borderRadius: BorderRadius.circular(8),
-                              child: Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 4),
-                                child: Row(
-                                  children: [
-                                    const Icon(
-                                      Icons.phone_outlined,
-                                      size: 20,
-                                      color: ClinicQColors.primaryTeal,
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Text(
-                                      clinic.phone,
-                                      style: const TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w600,
-                                        color: ClinicQColors.textLink,
+                            if (clinic.phone.isNotEmpty) ...[
+                              const SizedBox(height: 12),
+                              InkWell(
+                                onTap: () =>
+                                    _launchPhoneDialer(context, clinic.phone),
+                                borderRadius: BorderRadius.circular(8),
+                                child: Padding(
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 4),
+                                  child: Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.phone_outlined,
+                                        size: 20,
+                                        color: ClinicQColors.primaryTeal,
                                       ),
-                                    ),
-                                  ],
+                                      const SizedBox(width: 12),
+                                      Text(
+                                        clinic.phone,
+                                        style: const TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w600,
+                                          color: ClinicQColors.textLink,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
-                            ),
+                            ],
                           ],
                         ),
                       ),
 
                       const SizedBox(height: 12),
 
-                      // Stats Row
+                      // Real dynamic Stats Row
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 20),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            _buildStatTile(clinic.patientCount, 'Patient'),
                             _buildStatTile(
-                              clinic.specialistCount,
-                              'Specialist',
+                              doctorsAsync.maybeWhen(
+                                data: (docs) => docs.isNotEmpty
+                                    ? '${docs.length}'
+                                    : (clinic.doctorCount > 0
+                                        ? '${clinic.doctorCount}'
+                                        : '1+'),
+                                orElse: () => clinic.doctorCount > 0
+                                    ? '${clinic.doctorCount}'
+                                    : '1+',
+                              ),
+                              'Doctors',
                             ),
                             _buildStatTile(
-                              clinic.yearsExperience,
-                              'Experience',
+                              clinic.specialties.isNotEmpty
+                                  ? '${clinic.specialties.length}'
+                                  : (clinic.specialtyTag.isNotEmpty
+                                      ? '1'
+                                      : 'General'),
+                              'Specialties',
+                            ),
+                            _buildStatTile(
+                              clinic.workingDays.isNotEmpty
+                                  ? '${clinic.workingDays.length} Days'
+                                  : 'Weekly',
+                              'Schedule',
                             ),
                           ],
                         ),
                       ),
+
+                      if ((clinic.description != null &&
+                              clinic.description!.trim().isNotEmpty &&
+                              clinic.description!.trim() != '....') ||
+                          (clinic.tagline != null &&
+                              clinic.tagline!.trim().isNotEmpty)) ...[
+                        const SizedBox(height: 28),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'About Clinic',
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                  color: ClinicQColors.textPrimary,
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                (clinic.description != null &&
+                                        clinic.description!.trim().isNotEmpty)
+                                    ? clinic.description!.trim()
+                                    : clinic.tagline!.trim(),
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  height: 1.5,
+                                  color: ClinicQColors.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+
+                      if (clinic.facilities.isNotEmpty) ...[
+                        const SizedBox(height: 24),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Facilities & Services',
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                  color: ClinicQColors.textPrimary,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: clinic.facilities.map((facility) {
+                                  return Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 6,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: ClinicQColors.secondaryBackground,
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                        color: ClinicQColors.dividerLight,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(
+                                          Icons.check_circle_outline_rounded,
+                                          size: 15,
+                                          color: ClinicQColors.primaryTeal,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          facility,
+                                          style: const TextStyle(
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w500,
+                                            color: ClinicQColors.textPrimary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                }).toList(),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
 
                       const SizedBox(height: 32),
 
@@ -412,6 +591,9 @@ class ClinicViewScreen extends ConsumerWidget {
                                 final doctor = doctors[index];
                                 return ClinicDoctorCard(
                                   doctor: doctor,
+                                  onTap: () {
+                                    context.push('/doctors/${doctor.id}');
+                                  },
                                   onBookTap: () {
                                     context.push(
                                       '/booking/confirm?doctorId=${doctor.id}&clinicId=${clinic.id}',

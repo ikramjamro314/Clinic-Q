@@ -113,7 +113,7 @@ class _InterestListScreenState extends ConsumerState<InterestListScreen> {
                 },
                 children: [
                   _buildDoctorPage(context, state, theme),
-                  _buildHospitalPage(context, state, theme),
+                  _buildClinicPage(context, state, theme),
                 ],
               ),
             ),
@@ -157,7 +157,7 @@ class _InterestListScreenState extends ConsumerState<InterestListScreen> {
     );
   }
 
-  Widget _buildHospitalPage(
+  Widget _buildClinicPage(
     BuildContext context,
     InterestListState state,
     ThemeData theme,
@@ -169,11 +169,11 @@ class _InterestListScreenState extends ConsumerState<InterestListScreen> {
     if (state.clinics.isEmpty) {
       return _buildEmptyState(
         theme,
-        message: "You haven't followed any hospitals yet",
-        subMessage: 'Find nearby clinics & premium hospitals.',
+        message: "You haven't followed any clinics yet",
+        subMessage: 'Find verified doctors and clinics near you.',
         icon: Icons.apartment_outlined,
         route: AppRoutes.clinics,
-        buttonLabel: 'Find hospital',
+        buttonLabel: 'Find clinics',
       );
     }
 

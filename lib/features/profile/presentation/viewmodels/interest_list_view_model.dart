@@ -6,7 +6,7 @@ import '../../../clinic/domain/entities/clinic_entity.dart';
 import '../../../clinic/presentation/clinic_providers.dart';
 
 class InterestListState {
-  final int activeTabIndex; // 0: Doctor, 1: Hospital
+  final int activeTabIndex; // 0: Doctor, 1: Clinic
   final List<DoctorEntity> doctors;
   final List<ClinicEntity> clinics;
   final bool isLoading;

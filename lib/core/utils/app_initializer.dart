@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../app/app_routes.dart';
 import '../../features/auth/domain/repositories/auth_repository.dart';
 
@@ -15,6 +17,27 @@ class AppInitializer {
 
     if (!hasSeenOnboarding) {
       return AppRoutes.onboarding;
+    }
+
+    final session = Supabase.instance.client.auth.currentSession;
+    if (session == null) {
+      return AppRoutes.login;
+    }
+
+    if (session.isExpired) {
+      try {
+        final refreshRes = await Supabase.instance.client.auth.refreshSession();
+        if (refreshRes.session == null) {
+          await Supabase.instance.client.auth.signOut();
+          return AppRoutes.login;
+        }
+      } catch (e) {
+        debugPrint('[AppInitializer] Stale session refresh failed: $e');
+        try {
+          await Supabase.instance.client.auth.signOut();
+        } catch (_) {}
+        return AppRoutes.login;
+      }
     }
 
     final user = authRepository.getCurrentUser();

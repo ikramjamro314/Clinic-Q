@@ -125,7 +125,7 @@ Last updated: November 2026
 Please read these Terms of Use carefully before using the ClinicQ mobile application. By accessing or using our services, you agree to be bound by these terms.
 
 1. Services Provided
-ClinicQ provides an online queue token reservation and real-time waiting list tracking system for partner clinics and independent medical practitioners. ClinicQ is a queue facilitation platform; we do not provide direct medical diagnoses, treatment, or emergency services. In a medical emergency, please contact your nearest hospital emergency department immediately.
+ClinicQ provides an online queue token reservation and real-time waiting list tracking system for partner clinics and independent medical practitioners. ClinicQ is a queue facilitation platform; we do not provide direct medical diagnoses, treatment, or emergency services. In a medical emergency, please contact your nearest emergency medical services immediately.
 
 2. User Accounts
 You must provide accurate, complete, and current information when creating your account. You are responsible for safeguarding your login credentials and for all activities that occur under your account.

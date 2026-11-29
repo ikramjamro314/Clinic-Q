@@ -17,6 +17,7 @@ import '../widgets/booking_doctor_card.dart';
 import 'confirm_booking_screen.dart';
 
 import '../../../doctor/domain/entities/available_date_entity.dart';
+import '../../../payment/presentation/payment_providers.dart';
 
 class PickDayScreen extends ConsumerStatefulWidget {
   final String doctorId;
@@ -37,6 +38,32 @@ class PickDayScreen extends ConsumerStatefulWidget {
 class _PickDayScreenState extends ConsumerState<PickDayScreen> {
   DateTime? _selectedDate;
   int? _selectedNextTokenNumber;
+  final Map<String, int> _liveAvailableTokens = {};
+  final Set<String> _queriedDates = {};
+
+  void _fetchLiveSlotsForDays(List<BookingDayItem> days, String doctorId) {
+    for (final day in days) {
+      if (!day.isWorking) continue;
+      final formatted =
+          '${day.date.year.toString().padLeft(4, '0')}-${day.date.month.toString().padLeft(2, '0')}-${day.date.day.toString().padLeft(2, '0')}';
+      if (_queriedDates.contains(formatted)) continue;
+      _queriedDates.add(formatted);
+
+      ref
+          .read(paymentRepositoryProvider)
+          .getDoctorSlots(doctorId: doctorId, date: formatted)
+          .then((slots) {
+            if (mounted && slots.availableTokens >= 0) {
+              setState(() {
+                _liveAvailableTokens[formatted] = slots.availableTokens;
+              });
+            }
+          })
+          .catchError((_) {
+            // Fallback remains doctor's maxTokensPerDay
+          });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -85,6 +112,7 @@ class _PickDayScreenState extends ConsumerState<PickDayScreen> {
         if (fallback.isEmpty || !fallback.any((d) => d.isWorking)) {
           return _buildNoAvailableDays(doctor);
         }
+        _fetchLiveSlotsForDays(fallback, doctor.id);
         return _buildDaysList(doctor: doctor, days: fallback);
       },
       data: (apiDates) {
@@ -96,6 +124,7 @@ class _PickDayScreenState extends ConsumerState<PickDayScreen> {
           if (fallback.isEmpty || !fallback.any((d) => d.isWorking)) {
             return _buildNoAvailableDays(doctor);
           }
+          _fetchLiveSlotsForDays(fallback, doctor.id);
           return _buildDaysList(doctor: doctor, days: fallback);
         }
 
@@ -112,11 +141,19 @@ class _PickDayScreenState extends ConsumerState<PickDayScreen> {
         final days = <BookingDayItem>[];
 
         // Check if doctor only works on a single day of the week
-        final isSingleDayDoctor = doctor.workingDays.length == 1 ||
+        final isSingleDayDoctor =
+            doctor.workingDays.length == 1 ||
             (apiDates.isNotEmpty &&
-                apiDates.every((item) =>
-                    (DateTime.tryParse(item.date)?.weekday ?? -1) ==
-                    (DateTime.tryParse(apiDates.first.date)?.weekday ?? -2)));
+                apiDates.every(
+                  (item) =>
+                      (DateTime.tryParse(item.date)?.weekday ?? -1) ==
+                      (DateTime.tryParse(apiDates.first.date)?.weekday ?? -2),
+                ));
+
+        final doctorDailyCap =
+            (doctor.maxTokensPerDay != null && doctor.maxTokensPerDay! > 0)
+            ? doctor.maxTokensPerDay!
+            : 30;
 
         for (final apiItem in apiDates) {
           final parsedDate =
@@ -143,8 +180,20 @@ class _PickDayScreenState extends ConsumerState<PickDayScreen> {
               BookingDateUtils.weekdayNames[parsedDate.weekday - 1];
           final dayLabel = isTomorrow ? 'Tomorrow' : 'Upcoming $weekdayName';
 
-          final statusPrefix =
-              isSingleDayDoctor ? 'Only on ${weekdayName}s · ' : '';
+          final statusPrefix = isSingleDayDoctor
+              ? 'Only on ${weekdayName}s · '
+              : '';
+
+          final dailyCap =
+              (doctor.maxTokensPerDay != null && doctor.maxTokensPerDay! > 0)
+              ? doctor.maxTokensPerDay!
+              : (apiItem.dailyTokenCap > 0
+                    ? apiItem.dailyTokenCap
+                    : doctorDailyCap);
+
+          final initialRemaining = apiItem.tokensRemaining > 0
+              ? apiItem.tokensRemaining.clamp(0, dailyCap)
+              : dailyCap;
 
           days.add(
             BookingDayItem(
@@ -154,12 +203,15 @@ class _PickDayScreenState extends ConsumerState<PickDayScreen> {
               dayNumber: parsedDate.day,
               isWorking: true,
               statusText:
-                  '$statusPrefix${apiItem.tokensRemaining} of ${apiItem.dailyTokenCap} tokens left',
-              tokensLeft: apiItem.tokensRemaining,
-              totalTokens: apiItem.dailyTokenCap,
+                  '$statusPrefix$initialRemaining of $dailyCap tokens left',
+              tokensLeft: initialRemaining,
+              totalTokens: dailyCap,
             ),
           );
         }
+
+        // Always query live real-time slots from backend database
+        _fetchLiveSlotsForDays(days, doctor.id);
 
         return _buildDaysList(
           doctor: doctor,
@@ -272,7 +324,7 @@ class _PickDayScreenState extends ConsumerState<PickDayScreen> {
                   BookingDoctorCard(doctor: doctor),
                   const SizedBox(height: 20),
 
-                  // Heading & Subheading
+                  // Heading
                   const Text(
                     'Pick another day',
                     style: TextStyle(
@@ -281,16 +333,7 @@ class _PickDayScreenState extends ConsumerState<PickDayScreen> {
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    'Today is covered on the previous screen. Pick a day up to 3 days ahead. No time to choose, your number depends on when you book.',
-                    style: TextStyle(
-                      color: ClinicQColors.textSecondary,
-                      fontSize: 13,
-                      height: 1.45,
-                    ),
-                  ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 16),
 
                   // List of Days
                   ListView.separated(
@@ -307,7 +350,7 @@ class _PickDayScreenState extends ConsumerState<PickDayScreen> {
                           _selectedDate!.month == item.date.month &&
                           _selectedDate!.day == item.date.day;
 
-                      return _buildDayCard(item, isSelected, () {
+                      return _buildDayCard(doctor, item, isSelected, () {
                         setState(() {
                           _selectedDate = item.date;
                           if (apiDates != null && index < apiDates.length) {
@@ -319,14 +362,6 @@ class _PickDayScreenState extends ConsumerState<PickDayScreen> {
                     },
                   ),
 
-                  const SizedBox(height: 14),
-                  const Text(
-                    'You can book up to 3 days ahead.',
-                    style: TextStyle(
-                      color: ClinicQColors.textTertiary,
-                      fontSize: 12,
-                    ),
-                  ),
                   const SizedBox(height: 20),
                 ],
               ),
@@ -371,6 +406,7 @@ class _PickDayScreenState extends ConsumerState<PickDayScreen> {
   }
 
   Widget _buildDayCard(
+    DoctorEntity doctor,
     BookingDayItem item,
     bool isSelected, [
     VoidCallback? onSelect,
@@ -419,12 +455,13 @@ class _PickDayScreenState extends ConsumerState<PickDayScreen> {
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
                     item.dayLabel,
                     style: const TextStyle(
                       color: ClinicQColors.textSecondary,
-                      fontSize: 14.5,
+                      fontSize: 15,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -460,6 +497,30 @@ class _PickDayScreenState extends ConsumerState<PickDayScreen> {
       );
     }
 
+    final formatted =
+        '${item.date.year.toString().padLeft(4, '0')}-${item.date.month.toString().padLeft(2, '0')}-${item.date.day.toString().padLeft(2, '0')}';
+    final liveTokens = _liveAvailableTokens[formatted];
+    final totalCap =
+        (doctor.maxTokensPerDay != null && doctor.maxTokensPerDay! > 0)
+        ? doctor.maxTokensPerDay!
+        : item.totalTokens;
+    final displayTokensLeft = liveTokens ?? item.tokensLeft;
+    final displayTotalTokens = (displayTokensLeft > totalCap)
+        ? displayTokensLeft
+        : totalCap;
+
+    String displayStatusText;
+    if (displayTokensLeft <= 0) {
+      displayStatusText = 'Shift capacity reached';
+    } else {
+      displayStatusText =
+          '$displayTokensLeft of $displayTotalTokens tokens left';
+    }
+    if (item.statusText.contains('Only on')) {
+      final prefix = item.statusText.split('·').first.trim();
+      displayStatusText = '$prefix · $displayStatusText';
+    }
+
     return GestureDetector(
       onTap:
           onSelect ??
@@ -483,7 +544,7 @@ class _PickDayScreenState extends ConsumerState<PickDayScreen> {
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(isSelected ? 0.04 : 0.015),
+              color: Colors.black.withValues(alpha: isSelected ? 0.04 : 0.015),
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),
@@ -530,24 +591,38 @@ class _PickDayScreenState extends ConsumerState<PickDayScreen> {
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
                     item.dayLabel,
                     style: const TextStyle(
                       color: ClinicQColors.textPrimary,
-                      fontSize: 14.5,
+                      fontSize: 15,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    item.statusText,
-                    style: const TextStyle(
-                      color: ClinicQColors.appointmentBadgeText,
+                    displayStatusText,
+                    style: TextStyle(
+                      color: displayTokensLeft == 0
+                          ? const Color(0xFFDC2626)
+                          : ClinicQColors.appointmentBadgeText,
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
+                  if (displayTokensLeft <= 0) ...[
+                    const SizedBox(height: 2),
+                    const Text(
+                      'Shift capacity reached',
+                      style: TextStyle(
+                        color: Color(0xFFDC2626),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

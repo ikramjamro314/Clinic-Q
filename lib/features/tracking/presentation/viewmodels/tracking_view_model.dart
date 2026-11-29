@@ -85,6 +85,9 @@ class TrackingNotifier extends Notifier<TrackingState> {
       return true;
     } catch (e) {
       state = state.copyWith(errorMessage: e.toString());
+      // Re-subscribe / refresh so if cancel failed because the token was already
+      // completed or closed on the server, the UI transitions immediately.
+      _subscribeToWebSocket();
       return false;
     }
   }

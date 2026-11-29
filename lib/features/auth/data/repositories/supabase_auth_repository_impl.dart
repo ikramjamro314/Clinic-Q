@@ -245,6 +245,9 @@ class SupabaseAuthRepositoryImpl implements AuthRepository {
     final supaUser = _service.currentUser;
     if (supaUser == null) return null;
 
+    final session = sb.Supabase.instance.client.auth.currentSession;
+    if (session == null) return null;
+
     return _toUserModel(supaUser, supaUser.email ?? '');
   }
 

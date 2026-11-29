@@ -3,7 +3,6 @@ import 'package:flutter/foundation.dart';
 import 'package:socket_io_client/socket_io_client.dart' as IO;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
-import '../../../../core/error/app_exception.dart';
 import '../../../../core/error/exception_mapper.dart';
 import '../../domain/entities/tracking_snapshot.dart';
 import '../../domain/entities/queue_preview.dart';
@@ -27,7 +26,46 @@ class TrackingRepositoryImpl implements TrackingRepository {
   Stream<TrackingSnapshot> getLiveTrackingStream(String tokenId) {
     final controller = StreamController<TrackingSnapshot>();
     IO.Socket? socket;
+    Timer? pollingTimer;
     TrackingSnapshot? currentSnapshot;
+    bool isPolling = false;
+
+    void stopPolling() {
+      pollingTimer?.cancel();
+      pollingTimer = null;
+    }
+
+    Future<void> pollOnce() async {
+      if (controller.isClosed || isPolling) return;
+      if (currentSnapshot?.isClosed == true) {
+        stopPolling();
+        return;
+      }
+      isPolling = true;
+      try {
+        final snapshot = await getLiveTracking(tokenId);
+        currentSnapshot = snapshot;
+        if (!controller.isClosed) {
+          controller.add(snapshot);
+        }
+        if (snapshot.isClosed) {
+          stopPolling();
+        }
+      } catch (e) {
+        debugPrint('[TrackingWS] Polling refresh failed: $e');
+      } finally {
+        isPolling = false;
+      }
+    }
+
+    void startPollingFallback() {
+      if (pollingTimer != null || controller.isClosed) return;
+      debugPrint('[TrackingWS] Starting 5s REST polling fallback for $tokenId');
+      pollingTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+        if (socket?.connected == true) return;
+        pollOnce();
+      });
+    }
 
     Future<void> connect() async {
       try {
@@ -38,12 +76,19 @@ class TrackingRepositoryImpl implements TrackingRepository {
             debugPrint('[TrackingWS] Emitting initial REST API snapshot');
             controller.add(currentSnapshot!);
           }
+          if (currentSnapshot?.isClosed == true) {
+            return;
+          }
         } catch (e) {
           debugPrint('[TrackingWS] Initial REST API fetch failed: $e');
           if (!controller.isClosed) {
             controller.addError(e);
           }
         }
+
+        // Start REST polling fallback right away so updates still arrive even
+        // when the backend host (e.g. Vercel) does not support WebSockets.
+        startPollingFallback();
 
         var session = Supabase.instance.client.auth.currentSession;
         if (session != null && session.isExpired) {
@@ -216,28 +261,17 @@ class TrackingRepositoryImpl implements TrackingRepository {
         });
 
         socket!.onConnectError((err) {
-          debugPrint('[TrackingWS] Connect Error: $err');
-          if (!controller.isClosed) {
-            controller.addError(
-              NetworkException('WebSocket connection error: $err'),
-            );
-          }
+          debugPrint('[TrackingWS] Connect Error (using REST polling fallback): $err');
         });
 
         socket!.onError((err) {
-          debugPrint('[TrackingWS] Error: $err');
-          if (!controller.isClosed) {
-            controller.addError(UnknownException('WebSocket error: $err'));
-          }
+          debugPrint('[TrackingWS] Socket Error (using REST polling fallback): $err');
         });
 
         // Explicitly initiate connection after all listeners and auth are attached
         socket!.connect();
       } catch (e) {
-        debugPrint('[TrackingWS] Connection setup failed: $e');
-        if (!controller.isClosed) {
-          controller.addError(UnknownException(e.toString()));
-        }
+        debugPrint('[TrackingWS] Connection setup failed (using REST polling fallback): $e');
       }
     }
 
@@ -247,6 +281,7 @@ class TrackingRepositoryImpl implements TrackingRepository {
       debugPrint(
         '[TrackingWS] Subscription cancelled, cleaning up listeners and closing socket',
       );
+      stopPolling();
       socket?.clearListeners();
       socket?.disconnect();
       socket?.dispose();

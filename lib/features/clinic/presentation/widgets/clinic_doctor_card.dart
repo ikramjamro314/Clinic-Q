@@ -5,33 +5,38 @@ import '../../../doctor/domain/entities/doctor_entity.dart';
 class ClinicDoctorCard extends StatelessWidget {
   final DoctorEntity doctor;
   final VoidCallback onBookTap;
+  final VoidCallback? onTap;
 
   const ClinicDoctorCard({
     super.key,
     required this.doctor,
     required this.onBookTap,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 160,
-      margin: const EdgeInsets.only(right: 16),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: ClinicQColors.cardBackground,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: const [
-          BoxShadow(
-            color: ClinicQColors.cardShadow,
-            blurRadius: 10,
-            offset: Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        width: 160,
+        margin: const EdgeInsets.only(right: 16),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: ClinicQColors.cardBackground,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: const [
+            BoxShadow(
+              color: ClinicQColors.cardShadow,
+              blurRadius: 10,
+              offset: Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
           // Avatar
           Container(
             width: 70,
@@ -171,8 +176,9 @@ class ClinicDoctorCard extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
+    ),
+  );
+}
 
   String _getInitials(String name) {
     if (name.isEmpty) return '?';

@@ -6,12 +6,12 @@ import 'clinic_state.dart';
 class ClinicNotifier extends Notifier<ClinicState> {
   @override
   ClinicState build() {
-    // Initial fetch on build
-    Future.microtask(_loadInitialData);
+    // Initial fetch on build (forceRefresh: true to ensure fresh network data)
+    Future.microtask(() => _loadInitialData(forceRefresh: true));
     return const ClinicState(isLoading: true);
   }
 
-  Future<void> _loadInitialData({bool forceRefresh = false}) async {
+  Future<void> _loadInitialData({bool forceRefresh = true}) async {
     state = state.copyWith(isLoading: true).clearError();
 
     try {

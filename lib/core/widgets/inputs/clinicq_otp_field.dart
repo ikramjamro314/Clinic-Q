@@ -35,7 +35,6 @@ class ClinicQOtpField extends StatelessWidget {
           
           final isFocused = focusNode.hasFocus;
           final hasText = controller.text.isNotEmpty;
-          final isActive = isFocused || hasText;
 
           return Container(
             width: (MediaQuery.of(context).size.width - 48 - 50) / 6,
@@ -46,13 +45,13 @@ class ClinicQOtpField extends StatelessWidget {
               border: Border.all(
                 color: isFocused
                     ? activeColor
-                    : resolvedInactiveColor,
+                    : (hasText ? activeColor : resolvedInactiveColor),
                 width: isFocused ? 2.0 : 1.5,
               ),
               boxShadow: isFocused
                   ? [
                       BoxShadow(
-                        color: activeColor.withOpacity(0.08),
+                        color: activeColor.withValues(alpha: 0.08),
                         blurRadius: 8,
                         spreadRadius: 2,
                       ),

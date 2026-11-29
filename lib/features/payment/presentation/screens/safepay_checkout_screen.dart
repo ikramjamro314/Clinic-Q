@@ -105,33 +105,45 @@ class _SafepayCheckoutScreenState extends ConsumerState<SafepayCheckoutScreen> {
 
     final path = uri.path.toLowerCase();
 
-    // Never intercept the Safepay hosted checkout component pages
-    if (path.contains('/embedded') || path.contains('/components')) {
-      return false;
-    }
-
-    // 1. Success completion routes:
-    final isSafepayComplete = path.contains('/external/complete');
+    // 1. Success completion routes (must check BEFORE /embedded filter):
+    // Safepay mobile redirects to: /embedded/external/complete or /external/complete
+    final isSafepayComplete = path.contains('/external/complete') ||
+        (path.contains('/complete') && !path.contains('/components'));
     final isClinicQRedirect = path.endsWith('/payments/redirect') ||
         path.contains('/payments/redirect');
 
     if (isSafepayComplete || isClinicQRedirect) {
-      debugPrint('[SafepayCheckout] Payment completed navigation intercepted: ${PaymentSecurityUtils.sanitizeUrl(url)}');
+      debugPrint(
+        '[SafepayCheckout] Payment completed navigation intercepted: ${PaymentSecurityUtils.sanitizeUrl(url)}',
+      );
       _hasRedirected = true;
       _finishAndCheckStatus();
       return true;
     }
 
-    // 2. Cancellation / Failure routes (only match the destination path, NOT query params):
-    final isSafepayError = path.contains('/external/error') || path.contains('/external/cancel');
+    // 2. Cancellation / Failure routes (must check BEFORE /embedded filter):
+    // Safepay mobile redirects to: /embedded/external/cancel or /external/cancel or /external/error
+    final isSafepayError = path.contains('/external/error') ||
+        path.contains('/external/cancel') ||
+        path.endsWith('/cancel');
     final isClinicQCancel = path.endsWith('/payments/cancel') ||
         path.contains('/payments/cancel');
 
     if (isSafepayError || isClinicQCancel) {
-      debugPrint('[SafepayCheckout] Payment cancelled navigation intercepted: ${PaymentSecurityUtils.sanitizeUrl(url)}');
+      debugPrint(
+        '[SafepayCheckout] Payment cancelled navigation intercepted: ${PaymentSecurityUtils.sanitizeUrl(url)}',
+      );
       _hasRedirected = true;
       _handlePaymentCancelled();
       return true;
+    }
+
+    // 3. Never intercept the root Safepay hosted checkout loading pages:
+    if (path == '/embedded' ||
+        path == '/embedded/' ||
+        path == '/components' ||
+        path == '/components/') {
+      return false;
     }
 
     return false;

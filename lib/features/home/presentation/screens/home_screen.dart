@@ -152,7 +152,9 @@ class HomeScreen extends ConsumerWidget {
       appBar: HomeAppBar(
         userName: homeState.userName,
         userAvatarUrl: homeState.userAvatarUrl,
-        onNotificationTap: () {},
+        onNotificationTap: () {
+          context.push(AppRoutes.appointmentHistory);
+        },
         onProfileTap: () {
           context.go(AppRoutes.profile);
         },
@@ -197,7 +199,7 @@ class HomeScreen extends ConsumerWidget {
 
                       // Quick action layout (Clinics/Doctors navigation tiles)
                       HomeQuickActions(
-                        onBookApptTap: () => context.push('/tracking/active'),
+                        onBookApptTap: () => context.go(AppRoutes.doctors),
                         onFindClinicTap: () => context.push(AppRoutes.clinics),
                         onMyRecordsTap: () =>
                             context.push(AppRoutes.appointmentHistory),
@@ -243,7 +245,7 @@ class HomeScreen extends ConsumerWidget {
 
                       const SizedBox(height: 24),
 
-                      // Top Hospitals/Clinics list section header
+                      // Top Clinics list section header
                       HomeSectionHeader(
                         title: 'Top Clinics',
                         showAction: homeState.clinics.isNotEmpty,

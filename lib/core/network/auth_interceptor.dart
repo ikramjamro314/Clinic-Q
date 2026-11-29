@@ -32,4 +32,43 @@ class AuthInterceptor extends Interceptor {
 
     super.onRequest(options, handler);
   }
+
+  @override
+  Future<void> onError(
+    DioException err,
+    ErrorInterceptorHandler handler,
+  ) async {
+    final statusCode = err.response?.statusCode;
+    final alreadyRetried = err.requestOptions.extra['_authRetried'] == true;
+
+    if ((statusCode == 401 || statusCode == 403) && !alreadyRetried) {
+      debugPrint(
+        '[AuthInterceptor] Received $statusCode on ${err.requestOptions.path}. Attempting session refresh...',
+      );
+      try {
+        final refreshRes = await Supabase.instance.client.auth.refreshSession();
+        final newSession = refreshRes.session;
+        if (newSession != null) {
+          final opts = err.requestOptions;
+          opts.extra['_authRetried'] = true;
+          opts.headers['Authorization'] = 'Bearer ${newSession.accessToken}';
+
+          final retryDio = Dio(
+            BaseOptions(
+              baseUrl: opts.baseUrl,
+              connectTimeout: opts.connectTimeout,
+              receiveTimeout: opts.receiveTimeout,
+              sendTimeout: opts.sendTimeout,
+            ),
+          );
+          final response = await retryDio.fetch(opts);
+          return handler.resolve(response);
+        }
+      } catch (e) {
+        debugPrint('[AuthInterceptor] Session refresh on $statusCode failed: $e');
+      }
+    }
+
+    super.onError(err, handler);
+  }
 }

@@ -28,7 +28,7 @@ class DoctorProfileStatsBar extends StatelessWidget {
           ),
           _buildStatDivider(),
           _buildStatColumn(
-            '${doctor.maxTokensPerDay ?? 8} max',
+            '${doctor.maxTokensPerDay ?? 30} max',
             'Daily Tokens',
           ),
         ],

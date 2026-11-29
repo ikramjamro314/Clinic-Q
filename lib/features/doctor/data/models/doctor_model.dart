@@ -1,3 +1,4 @@
+import '../../../../core/utils/json_list_parser.dart';
 import '../../domain/entities/doctor_entity.dart';
 
 class DoctorModel extends DoctorEntity {
@@ -25,18 +26,9 @@ class DoctorModel extends DoctorEntity {
     super.maxTokensPerDay,
   });
 
-  static List<String> _parseList(dynamic field) {
-    if (field is List) {
-      return List<String>.from(field.map((e) => e.toString()));
-    } else if (field is String) {
-      if (field.trim().isEmpty) return const [];
-      return field.split(',').map((e) => e.trim()).toList();
-    }
-    return const [];
-  }
-
   factory DoctorModel.fromJson(Map<String, dynamic> json) {
-    final rawWorkingDays = _parseList(json['workingDays'] ?? json['working_days']);
+    final rawWorkingDays =
+        parseStringList(json['workingDays'] ?? json['working_days']);
     final clinicIdVal = json['clinicId'] as String? ?? json['clinic_id'] as String?;
     final rawClinicName = json['clinicName'] as String? ?? json['clinic_name'] as String?;
     final rawClinicAddress = json['clinicAddress'] as String? ??
@@ -75,11 +67,13 @@ class DoctorModel extends DoctorEntity {
       price: (json['consultationFee'] as num?)?.toDouble() ??
           (json['consultation_fee'] as num?)?.toDouble() ??
           (json['price'] as num?)?.toDouble() ??
-          2500.0,
+          (json['fee'] as num?)?.toDouble() ??
+          0.0,
       durationMinutes: (json['avgServiceDuration'] as num?)?.toInt() ??
           (json['avg_service_duration'] as num?)?.toInt() ??
           (json['durationMinutes'] as num?)?.toInt() ??
-          20,
+          (json['duration_minutes'] as num?)?.toInt() ??
+          15,
       isInterested: json['isInterested'] as bool? ??
           json['is_interested'] as bool? ??
           false,
@@ -87,6 +81,7 @@ class DoctorModel extends DoctorEntity {
           json['is_available'] as bool? ??
           true,
       about: json['about'] as String? ??
+          json['bio'] as String? ??
           json['qualification'] as String? ??
           'Specialist Physician',
       location: rawClinicAddress ?? 'Pakistan',

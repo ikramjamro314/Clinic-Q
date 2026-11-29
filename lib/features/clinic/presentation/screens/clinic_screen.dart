@@ -141,7 +141,7 @@ class _ClinicScreenState extends ConsumerState<ClinicScreen> {
                                         Icons.search_off_rounded,
                                         size: 48,
                                         color: ClinicQColors.textSecondary
-                                            .withOpacity(0.5),
+                                            .withValues(alpha: 0.5),
                                       ),
                                       const SizedBox(height: 12),
                                       const Text(
@@ -158,7 +158,7 @@ class _ClinicScreenState extends ConsumerState<ClinicScreen> {
                                         style: TextStyle(
                                           fontSize: 13,
                                           color: ClinicQColors.textSecondary
-                                              .withOpacity(0.8),
+                                              .withValues(alpha: 0.8),
                                         ),
                                       ),
                                     ],
